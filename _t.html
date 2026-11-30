@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventions Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,600&display=swap">
+<style>
+:root{--bg:#edeff2;--surface:#fff;--ink:#14213d;--muted:#4a5470;--line:#d6e0f3;--accent:#2a4f9e;--accent-soft:#eef3ff;--ok:#2e7a4f;--ok-soft:#e3f2e8;--warn:#9a6a10;--warn-soft:#f7eed9;--bad:#a3413a;--bad-soft:#f6e3e1;--sub:#f4f6fb;--gold:#ffc23d;--navy:#14213d;
+--display:"Newsreader",Georgia,serif;--body:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1426;--surface:#16213d;--ink:#e8edf8;--muted:#9fb0d0;--line:#26345a;--accent:#8fb0ff;--accent-soft:#1c2a4f;--ok:#7cc79a;--ok-soft:#1c3226;--warn:#e0b45a;--warn-soft:#3a2f17;--bad:#e38b83;--bad-soft:#3d2321;--sub:#1a2646;--gold:#ffc23d;--navy:#14213d;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);padding:24px 16px 48px}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:18px}
+h1{font:600 clamp(26px,4vw,34px)/1.15 var(--display);margin:0}
+h2{font:600 21px/1.2 var(--display);margin:4px 0 0}
+h3{margin:0;font:600 17px var(--display)}
+.sub{color:var(--muted);margin:4px 0 0;max-width:75ch}
+.note{font-size:13px;color:var(--muted);margin:0}
+.notice{font:600 14px/1.5 var(--body);color:var(--accent);margin:0 0 18px}
+a{color:var(--accent)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{border:0;background:none;padding:8px 14px;font:600 14px var(--body);color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--gold)}
+.tab .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--warn);color:#fff;font:600 11px/18px var(--body);text-align:center}
+section[role=tabpanel]{display:grid;gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;gap:10px}
+.strip{display:flex;flex-wrap:wrap;gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:110px}
+.stat b{display:block;font:500 22px/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.rowb{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:6px;padding:7px 12px;font:500 13px var(--body);cursor:pointer}
+.btn.primary{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:600}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,.tab:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{min-height:64px;resize:vertical}
+label.f{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.tw{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.t th{background:var(--accent-soft);font-weight:600;font-size:13px}
+table.t tr.subrow td{background:var(--sub)}
+td.idc{white-space:nowrap;font-weight:600}
+table.t tr.open td{background:var(--warn-soft)}
+table.t tr.open td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+table.t tr.flash td{animation:flash 2.4s ease-out}
+@keyframes flash{0%,40%{background:var(--warn);color:#fff}100%{}}
+.panel.needs{border-color:var(--warn);border-width:2px}
+.needs select{width:auto;min-width:110px}
+button.stat{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.stat:hover{border-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:6;background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok);border-radius:8px;padding:10px 16px;font:600 14px var(--body);box-shadow:0 2px 10px rgba(0,0,0,.18);max-width:90vw}
+#back-needs{position:fixed;right:20px;bottom:20px;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+button.stat span::after{content:" \2192"}
+.pill{display:inline-block;font:600 11px/1.6 var(--body);letter-spacing:.05em;text-transform:uppercase;padding:0 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+.pill.in{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.pill.out{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.pill.discuss{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.confirm{color:var(--warn);font-weight:600}
+.saved{font-size:12px;color:var(--ok)}
+.err{font-size:12px;color:var(--bad)}
+.banner{background:var(--warn-soft);border:1px solid var(--warn);border-radius:8px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.banner.ok{background:var(--ok-soft);border-color:var(--ok)}
+.reg{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.reg p{margin:0;max-width:85ch}
+.reg .lbl{font-weight:600}
+.exh{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;display:grid;gap:12px}
+.exh h2{text-align:left}
+.sig{display:grid;gap:18px;margin-top:10px;max-width:480px}
+.sig div{border-bottom:1px solid var(--ink);padding-bottom:2px;font-size:13px;color:var(--muted)}
+ul.plain{margin:0;padding-left:20px}
+footer{text-align:center;font-size:12px;color:var(--muted)}
+.edrow td{background:var(--accent-soft)}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;margin:6px 0}
+.chk input{width:auto;margin:0}
+.patbox{border:2px solid var(--accent);border-radius:8px;padding:12px;background:var(--surface);display:grid;gap:8px;margin:4px 0 8px}
+.patbox[hidden]{display:none}
+.patbox h4,.filesec h4{margin:0;font-size:14px}
+label.f.req>span.l::after{content:" *";color:var(--bad)}
+.filesec{display:grid;gap:6px;margin:8px 0}
+.files{display:grid;gap:6px}
+.file{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;background:var(--surface)}
+.file input{width:auto;flex:1 1 260px}
+.fp{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all}
+.pill.pat{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.addbar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.addbar select{width:auto;min-width:200px}
+.match{color:var(--warn);font-weight:600}
+.empty{color:var(--muted);font-style:italic}
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #d6e0f3;border-radius:10px;padding:6px 14px}
+.dbrand{display:flex;align-items:center;gap:12px;text-decoration:none}
+.dbrand img{height:40px;width:auto;display:block}
+.dtag{color:#4a5470;font-size:13px}
+.dbrand:hover .dtag{text-decoration:underline}
+.dright{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.deskw{display:inline-flex;align-items:center;gap:8px}.deskw[hidden]{display:none}
+.desk{font-size:12.5px;font-weight:600;color:#2a4f9e;text-decoration:none;border:1.5px solid #2a4f9e;border-radius:999px;padding:3px 10px}.desk:hover{background:#eef3ff}
+.deskx{border:0;background:none;color:#4a5470;font-size:12px;cursor:pointer;padding:2px 4px;text-decoration:underline}.deskx:hover{color:#14213d}
+.dver{font:500 12px ui-monospace,Menlo,monospace;color:#4a5470}
+.dhero{background:#2a4f9e;color:#fff;border-radius:12px;padding:22px 26px}
+.dhero h1{color:#fff}
+.dhero .sub{color:#d6e0f3}
+.dhero a{color:#ffc23d}
+.dhero .dnote{color:#fff;border-left:3px solid #ffc23d;padding-left:10px}
+@media (prefers-color-scheme:dark){.dhero{background:#1c2f66}}
+.regbar{display:grid;gap:8px}
+.regbar .rowb input[type=search]{flex:1 1 240px;width:auto}
+.regbar select{width:auto}
+.regsel{display:flex;align-items:center;gap:8px;font-weight:600;margin:0}
+.regsel input{width:auto;margin:0}
+.pill.draft{background:var(--warn-soft);color:var(--warn);border-color:var(--warn)}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.chg{margin:4px 0 0;padding-left:20px}
+.rejbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.rejbox input{flex:1 1 260px;width:auto}
+.apnone{margin:6px 0 0}
+.tsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0}
+.tsgrid .f{margin:0}
+.lookbtn{margin-left:auto;align-self:center;margin-bottom:4px}
+.subnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-6px}
+.exhbtn{font-weight:600}
+.exhbtn[aria-pressed="true"]{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.srcbar{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0 6px}
+.srcbar .lbl{font-size:12px;color:var(--muted)}
+.src{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:12px;padding:2px 9px;font:500 12px var(--body);cursor:pointer}
+.src::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--line)}
+.src.on{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.src.on::before{background:var(--ok)}
+.src.warn{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.src.warn::before{background:var(--warn)}
+.src[aria-expanded="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.src:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.copyline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.copyline input{flex:1 1 320px;width:auto}
+.found{font-size:12px;color:var(--muted)}
+.srcrow{display:grid;gap:6px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface)}
+.srcrow.flash{animation:flash 2.4s ease-out}
+.srcrow h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.settings select{width:auto;min-width:200px}
+.reg p,td.wt{white-space:pre-line}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dbar"><a class="dbrand" href="https://doovli.app" target="_blank" rel="noopener" title="Open doovli.app in a new tab"><img src="data:image/webp;base64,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" alt="Doovli" width="150" height="44"><span class="dtag">Helping people, one Claude Plugin at a time</span></a><span class="dright"><span class="deskw" id="deskw" hidden><a class="desk" id="desk" target="_blank" rel="noopener">Add to my desktop</a><button type="button" class="deskx" id="deskx" title="Hide this button in this browser">Already added</button></span><span class="dver" id="ver"></span></span></div>
+  <header class="dhero">
+    <p class="notice dnote">Free for personal use only. To share it, send people to <a href="https://doovli.app/inventions-tracker.html" target="_blank" rel="noopener">doovli.app</a>. Not for sale or use in a paid product. Not legal advice.</p>
+    <h1 id="title">Inventions Tracker</h1>
+    <p class="sub">What you built before a new job or contract, dated from your own records. Approve each item on the Approval List. The Register keeps the full detail for you, and the Exhibit is the short list you give an employer.</p>
+    <p class="sub">Every invention record can also carry patent information at any stage, from a provisional filing to a granted patent: status, patent type, patent office, application and patent numbers, filing and issue dates, inventors and owner of record, with a link to the official record. Items with patent information also appear on their own Patents and patent applications list and on the Exhibit.</p>
+  </header>
+
+  <div id="update-banner" class="banner" hidden></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="dashboard" aria-selected="true" type="button">Dashboard</button>
+    <button class="tab" role="tab" data-tab="approval" aria-selected="false" type="button">Approval List<span class="badge" id="ap-badge" hidden></span></button>
+    <button class="tab" role="tab" data-tab="register" aria-selected="false" type="button">Register</button>
+    <button class="tab" role="tab" data-tab="settings" aria-selected="false" type="button" id="tab-settings" hidden>Settings</button>
+    <button class="btn primary sm lookbtn" id="look-btn" data-act="look-now" type="button" hidden>Scan for new items and updates</button>
+  </div>
+  <div class="subnav"><button class="btn exhbtn" id="exh-btn" data-act="goto-exhibit" aria-pressed="false" type="button">Employment Prior Inventions Exhibit</button><div class="srcbar" id="srcbar" hidden></div></div>
+
+  <section role="tabpanel" id="view-dashboard"></section>
+  <section role="tabpanel" id="view-approval" hidden></section>
+  <section role="tabpanel" id="view-register" hidden></section>
+  <section role="tabpanel" id="view-exhibit" hidden></section>
+  <section role="tabpanel" id="view-settings" class="settings" hidden></section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const APP_VERSION="2.0.3";
+const TYPES=[["M","Methodologies","Methods and frameworks that people apply, with or without software."],["S","Software built","Working apps, AI agents, skills and prompts, at least partly built."],["D","Designed, not built","Conceived and documented, with no working version yet."],["P","Physical products","Devices, tools and other physical items you designed or made, built or not yet built."]];
+const EXH_HEAD={M:"Methodologies",S:"Software",D:"Designs and concepts",P:"Physical products"};
+const TYPE_NAME={M:"Methodology",S:"Software",D:"Design",P:"Physical product"};
+const PAT_STATUS=["Provisional filed","Application pending","Granted","Abandoned or expired"];
+const PAT_KIND=["Utility","Design","Plant","Provisional"];
+const MAXUP=20*1024*1024;
+const SOURCES=[["chats","Chats","your Claude chats"],["artifacts","Artifacts","the pages and files you published in Claude"],["memory","Memory","Claude's memory notes"],["drive","Drive","your Google Drive"],["gmail","Gmail","your Gmail (read only, personal mail skipped)"]];
+const FREQ=[["monthly","Once a month, on the 1st"],["weekly","Once a week"],["daily","Every day"],["manual","Manual only"]];
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const WHERE={chat:"Claude chat",artifact:"Artifact",memory:"Claude memory",drive:"Google Drive",gmail:"Gmail",github:"GitHub",manual:"Added by you",link:"Link"};
+const S={db:null,canWrite:true,sample:null,dl:null,mcp:null,loaded:false,main:{},lists:{},tasks:{},upd:{},items:[],revs:[],acts:[],tab:"dashboard",edit:null,regEdit:null,regDraft:{},exhEdit:false,msg:{},assets:null,editFiles:[],editUploaded:[],srcOpen:null,regSel:new Set(),regQ:"",regType:"",regQuick:"",rejecting:null,propEdit:null,confirmAppr:null,apQ:"",apType:"",apIncl:"",apShow:"",apSel:new Set()};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const arr=x=>Array.isArray(x)?x:[];
+const nowIso=()=>new Date().toISOString();
+const tz=()=>S.main.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
+function today(fmt){try{return new Intl.DateTimeFormat("en-US",Object.assign({timeZone:tzIana()},fmt)).format(new Date())}catch(e){return new Intl.DateTimeFormat("en-US",fmt).format(new Date())}}
+function tzIana(){const z=S.main.timezoneIana;try{if(z){Intl.DateTimeFormat("en-US",{timeZone:z});return z}}catch(e){}return Intl.DateTimeFormat().resolvedOptions().timeZone}
+const todayLong=()=>today({day:"numeric",month:"long",year:"numeric"});
+function vcmp(a,b){const x=String(a||"0").split(".").map(Number),y=String(b||"0").split(".").map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0?1:-1}return 0}
+function docId(id){return String(id).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
+function sortItems(a,b){return String(a.id).localeCompare(String(b.id),undefined,{numeric:true})}
+const isConfirm=d=>!d||!d.text||/confirm/i.test(d.text);
+function dateHtml(d){if(!d||!d.text)return '<span class="confirm">Confirm</span>';if(/confirm/i.test(d.text))return '<span class="confirm">'+esc(d.text)+'</span>';const t=esc(d.text);return d.url&&/^https?:\/\//.test(d.url)?t+'<br><a href="'+esc(d.url)+'" target="_blank" rel="noopener">'+esc(d.label||"Record")+'</a>':t+(d.label?'<br><span class="note">'+esc(d.label)+'</span>':'')}
+function monthYear(d,override){if(override)return override;if(isConfirm(d))return "Confirm";const raw=String(d.text).replace(/on or before/i,"").trim();const m=raw.match(/([A-Za-z]{3,9})\.?\s+(\d{4})/);if(m){const mo=new Date(m[1]+" 1, 2000");if(!isNaN(mo))return mo.toLocaleString("en-US",{month:"long"})+" "+m[2]}const p=new Date(raw);if(!isNaN(p))return p.toLocaleString("en-US",{month:"long",year:"numeric",timeZone:"UTC"});return raw}
+function inclPill(v){const k=String(v||"").toLowerCase();return k==="in"||k==="out"||k==="discuss"?'<span class="pill '+k+'">'+esc(v)+'</span>':'<span class="pill">Not set</span>'}
+function setMsg(k,t,bad){S.msg[k]={t,bad};const el=document.querySelector('[data-msg="'+k+'"]');if(el){el.textContent=t;el.className=bad?"err":"saved"}}
+function msgSpan(k){const m=S.msg[k];return '<span data-msg="'+k+'" class="'+(m&&m.bad?"err":"saved")+'">'+esc(m?m.t:"")+'</span>'}
+
+/* ---------- tabs ---------- */
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;showTab(b.dataset.tab);try{history.replaceState(null,"","#"+b.dataset.tab)}catch(_){location.hash=b.dataset.tab}});
+const TABS=["dashboard","approval","register","exhibit","settings"];
+function showTab(t){if(!TABS.includes(t))t="dashboard";S.tab=t;document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false"));TABS.forEach(v=>$("view-"+v).hidden=v!==t);const eb=$("exh-btn");if(eb)eb.setAttribute("aria-pressed",t==="exhibit"?"true":"false");if(t!=="approval")showBack(false)}
+window.addEventListener("hashchange",()=>showTab(location.hash.replace("#","")));
+
+/* ---------- render ---------- */
+function renderAll(){
+  const name=S.main.name||"";
+  $("title").textContent=name?name+" - Inventions Tracker":"Inventions Tracker";
+  document.title=$("title").textContent;
+  $("foot").textContent="Inventions Tracker, version "+APP_VERSION+". (c) 2026 Rich Henderson. CC BY-NC 4.0.";
+  $("ver").textContent="Version "+APP_VERSION;
+  renderSources();renderUpdate();renderDashboard();renderApproval();renderRegister();renderExhibit();renderSettings();
+  const open=S.items.filter(i=>!/^(in|out)$/i.test(i.include||"")).length;
+  $("ap-badge").hidden=!open;$("ap-badge").textContent=open;
+}
+function renderUpdate(){
+  const u=S.upd||{},b=$("update-banner");
+  if(u.applying&&vcmp(u.applying,APP_VERSION)>0){b.hidden=false;b.className="banner";b.innerHTML='<span>Updating to version '+esc(u.applying)+'. This takes a few minutes. Reload the page when you get the notification.</span>';return}
+  if(!u.version||vcmp(u.version,APP_VERSION)<=0||u.dismissed===u.version||!S.canWrite){b.hidden=true;return}
+  b.hidden=false;b.className="banner";
+  const canRun=!!(S.mcp&&S.tasks.update);
+  b.innerHTML='<span><b>Version '+esc(u.version)+' is ready.</b> '+esc(u.notes||"")+(canRun?'':' To install it, start a new chat in Claude and send: Update my Inventions Tracker.')+'</span><span class="rowb">'+(canRun?'<button class="btn primary" id="update-now" type="button">Update now</button>':'')+'<button class="btn" id="update-later" type="button">Not now</button><span id="update-msg" class="note"></span></span>';
+  const un=$("update-now");if(un)un.onclick=async()=>{un.disabled=true;$("update-msg").textContent="Starting the update...";
+    try{const id="a-"+Date.now();await S.db.doc("activity/"+id).set({kind:"update",label:"Update to version "+u.version,status:"running",startedAt:nowIso()});
+      await S.mcp.callTool("Claude Code Remote","fire_trigger",{trigger_id:S.tasks.update,text:"ACTIVITY ID: "+id+"\nMODE: APPLY UPDATE\nVERSION: "+u.version},{cache:false});
+      await S.db.doc("settings/update").update({applying:u.version}).catch(()=>{})}
+    catch(e){un.disabled=false;$("update-msg").textContent=e&&e.code==="needs_reauth"?"Reconnect Claude Code Remote under Settings, Connectors, then try again.":"The update did not start. Try again in a minute."}};
+  $("update-later").onclick=()=>S.db.doc("settings/update").update({dismissed:u.version}).catch(()=>{});
+}
+function renderSources(){
+  const bar=$("srcbar"),tb=$("tab-settings"),lb=$("look-btn");
+  const show=S.loaded&&S.canWrite&&!!S.db;tb.hidden=!show;lb.hidden=!show;
+  if(show){const r=running("look");lb.disabled=!!r;lb.textContent=r?"Scanning now...":"Scan for new items and updates";lb.title=r?"Claude is looking for new items. You get a notification when it is done.":"Claude looks "+schedText(S.main.scheduleApplied)+". Change it in Settings."}
+  if(!show){bar.hidden=true;return}
+  bar.hidden=false;
+  bar.innerHTML='<span class="lbl">Claude looks in:</span>'+SOURCES.map(([k,l])=>{const st=srcState(k);return '<button class="src '+st+'" type="button" data-act="src" data-src="'+k+'" title="'+esc(srcLong(k)+": "+(st==="on"?"on":st==="warn"?"on, but Claude could not reach it last time":"off")+". Change it in Settings.")+'">'+esc(l)+'</button>'}).join("");
+}
+function srcRow(k){
+  const src=SOURCES.find(x=>x[0]===k),st=srcState(k),nm=srcLong(k),desc=src[2],cr=canRun(),conn=k==="drive"||k==="gmail",run=srcRunning(k);
+  const connNote=conn?'<p class="note">'+esc(nm)+' also has to be connected in Claude, under Settings, then Connectors. Only you can connect it.</p>':'';
+  let h='<div class="srcrow" id="srcrow-'+k+'"><h4><span class="src '+st+'">'+esc(src[1])+'</span>'+(st==="on"?"On":st==="warn"?"On, but not reached":"Off")+'</h4>';
+  if(run)h+='<p style="margin:0">Claude is looking in '+esc(desc)+' now. This can take several minutes. You get a notification when it is done, and anything it finds waits in Needs your decision.</p>';
+  else if(st==="off"){h+='<p style="margin:0">Claude does not look in '+esc(desc)+'. Turn it on and Claude looks there right away, then on every scheduled look.</p>'+connNote+
+    '<div class="rowb"><button class="btn primary sm" data-act="src-on" data-src="'+k+'" type="button">Turn on</button>'+msgSpan("src-"+k)+'</div>'+(cr?'':'<p class="note">To have Claude look there now instead of at the next scheduled look, start a chat in Claude and send:</p>'+copyLine("Look in "+nm+" for my Inventions Tracker."))}
+  else if(st==="warn"){h+='<p style="margin:0">Claude could not reach '+esc(nm)+' on its last look'+(S.main.unreachableNote&&S.main.unreachableNote[k]?': '+esc(S.main.unreachableNote[k]):'')+'.</p>'+connNote+
+    '<div class="rowb">'+(cr?'<button class="btn primary sm" data-act="src-look" data-src="'+k+'" type="button">Try again</button>':'')+'<button class="btn sm" data-act="src-off" data-src="'+k+'" type="button">Turn off</button>'+msgSpan("src-"+k)+'</div>'+(cr?'':copyLine("Look in "+nm+" for my Inventions Tracker."))}
+  else h+='<p style="margin:0">Claude looks in '+esc(desc)+' on every scheduled look. Each item shows where it was found.</p>'+
+    '<div class="rowb">'+(cr?'<button class="btn sm" data-act="src-look" data-src="'+k+'" type="button">Look here now</button>':'')+'<button class="btn sm" data-act="src-off" data-src="'+k+'" type="button">Turn off</button>'+msgSpan("src-"+k)+'</div>';
+  return h+'</div>';
+}
+function renderSettings(){
+  const v=$("view-settings");if(!S.loaded||!S.canWrite||!S.db){v.innerHTML="";return}
+  const m=S.main,cur=m.schedule||{freq:"monthly"},ap=m.scheduleApplied||{freq:"monthly"},cr=canRun(),run=running("schedule");
+  const pend=(cur.freq!==ap.freq||(cur.freq==="weekly"&&+cur.day!==+ap.day));
+  let h='<div class="panel"><h3>How often Claude scans for new items</h3><p style="margin:0">Claude now scans '+esc(schedText(ap))+'.'+(pend?' <b>Changing to scan '+esc(schedText(cur))+'.</b>'+(run?' This takes a minute or two.':''):'')+'</p>'+
+    '<div class="rowb"><label class="f">How often<select id="sched-freq">'+FREQ.map(([k,l])=>'<option value="'+k+'"'+(cur.freq===k?" selected":"")+'>'+esc(l)+'</option>').join("")+'</select></label>'+
+    '<label class="f" id="sched-day-wrap"'+(cur.freq==="weekly"?"":" hidden")+'>Day<select id="sched-day">'+DAYS.map((d,i)=>'<option value="'+i+'"'+((+cur.day||1)===i?" selected":"")+'>'+d+'</option>').join("")+'</select></label>'+
+    '<button class="btn primary sm" data-act="sched-save" type="button" style="align-self:end">Save</button>'+msgSpan("sched")+'</div>'+
+    '<label class="chk"><input type="checkbox" id="sched-dd"'+(m.autoDesignDocs?" checked":"")+'> Create design documents when Claude scans</label><p class="note" style="margin-top:-4px">Claude writes a design document for each item marked In that does not have one yet, up to 10 each scan. You can also create one for any item with the Create design document button on its Register entry.</p>'+
+    (cur.freq==="manual"?'<p class="note">With Manual only, Claude also stops asking to add new builds in your chats. Use Scan for new items and updates when you want it to look.</p>':'<p class="note">Claude also asks in your chats to add each new thing you build, and gives each new build a version history.</p>')+
+    '<p class="note">Each scan uses some of your Claude plan\'s usage, so scanning every day uses more. You can also start a scan any time with the Scan for new items and updates button next to the tabs.</p>'+
+    (cr?'':'<p class="note">To change it now, start a chat in Claude and send:</p>'+copyLine("Change how often my Inventions Tracker looks for new items to "+schedText(cur)+"."))+'</div>';
+  h+='<div class="panel" id="sources"><h3>Where Claude looks</h3><p class="note">Turn a source on and Claude looks there right away. Turning one off keeps everything already found on your list.</p>'+SOURCES.map(x=>srcRow(x[0])).join("")+'</div>';
+  v.innerHTML=h;
+}
+async function lookAt(k){await fireTask("source","Look in "+srcLong(k),["MODE: LOOK AT SOURCE","SOURCE: "+k],{source:k})}
+function counts(){const c={In:0,Out:0,Discuss:0,none:0,confirm:0};S.items.forEach(i=>{const k=/^in$/i.test(i.include)?"In":/^out$/i.test(i.include)?"Out":/^discuss$/i.test(i.include)?"Discuss":"none";c[k]++;if(k!=="Out"&&!i.exhibitDate&&(isConfirm(i.conceived)||(i.type!=="D"&&isConfirm(i.built))))c.confirm++});return c}
+function isOpen(i){return !/^(in|out)$/i.test(i.include||"")}
+function needsDate(i){return !/^out$/i.test(i.include||"")&&!i.exhibitDate&&(isConfirm(i.conceived)||(i.type!=="D"&&isConfirm(i.built)))}
+function itemLabel(i){return i.id+" "+(i.name||"")}
+function patOn(i){return !!(i.patent&&i.patent.on)}
+function patLabel(i){const p=i.patent||{};return p.status==="Granted"?"Patented":(p.status||"Patent")}
+function patNumber(p){p=p||{};return p.patentNumber||p.appNumber||""}
+function patMissing(p){const need=[["status","Status"],["kind","Patent type"],["office","Country or patent office"],["appNumber","Application number"],["filed","Filing date"]];if(p.status==="Granted")need.push(["patentNumber","Patent number"],["issued","Issue date"]);return need.filter(([k])=>!String(p[k]||"").trim()).map(x=>x[1])}
+function hasMatch(i){return !!(i.possibleMatch&&i.possibleMatch.id)}
+function srcOn(){return Array.isArray(S.main.sources)?S.main.sources:["chats","artifacts","memory"]}
+function srcState(k){if(!srcOn().includes(k))return "off";return arr(S.main.unreachable).includes(k)?"warn":"on"}
+function srcLong(k){return k==="drive"?"Google Drive":(SOURCES.find(x=>x[0]===k)||[k,k])[1]}
+function schedText(s){s=s||{};return s.freq==="manual"?"only when you press Scan for new items and updates":s.freq==="daily"?"every day":s.freq==="weekly"?"every "+DAYS[+s.day||0]:"once a month, on the 1st"}
+function canRun(){return !!(S.mcp&&S.tasks.update)}
+function running(kind,src){const lim=Date.now()-3*3600*1000;return S.acts.find(a=>a.kind===kind&&(!src||a.source===src)&&a.status==="running"&&Date.parse(a.startedAt||0)>lim)}
+async function fireTask(kind,label,lines,extra){
+  const id="a-"+Date.now();
+  await S.db.doc("activity/"+id).set(Object.assign({kind,label,status:"running",startedAt:nowIso()},extra||{}));
+  try{await S.mcp.callTool("Claude Code Remote","fire_trigger",{trigger_id:S.tasks.update,text:["ACTIVITY ID: "+id].concat(lines).join("\n")},{cache:false})}
+  catch(e){await S.db.doc("activity/"+id).update({status:"failed",finishedAt:nowIso(),result:"Did not start"}).catch(()=>{});throw e}
+}
+function copyLine(text){return '<div class="copyline"><input readonly value="'+esc(text)+'" aria-label="Message to send to Claude"><button class="btn sm" data-act="src-copy" type="button">Copy</button></div>'}
+function ddState(i){const d=arr(i.designDocs);if(!d.length)return "none";return d.every(x=>x.approved)?"approved":"draft"}
+function hasProp(i){return !!(i.proposed&&arr(i.proposed.changes).length)}
+const DRAFT_KEYS=["problem","value","how","apart","exhibitDesc"];
+function tsCalc(t){if(!t)return null;const pw=+t.perWeek||0,b=+t.minBefore||0,a=Math.max(0,+t.minAfter||0);if(!pw||!b||a>=b)return null;const hrs=pw*(b-a)/60,w=+t.wage||0;return{hrs:Math.round(hrs*10)/10,pct:Math.round((b-a)/b*100),dollars:w?Math.round(hrs*w*48):0}}
+function needsEstimate(i){return /^in$/i.test(i.include)&&!hasProp(i)&&!tsCalc(i.timeSaved)}
+function tsLine(i){const t=i.timeSaved,c=tsCalc(t);if(!c)return "";const ws=t.wageSource||{};
+  return '<p><span class="lbl">Time given back.</span> About '+c.hrs+' hours a week for each '+esc(t.role||"typical user")+', '+c.pct+'% less time on the task: '+esc(t.perWeek)+' times a week, '+esc(t.minBefore)+' minutes down to '+esc(t.minAfter)+'.'+(c.dollars?' About $'+c.dollars.toLocaleString("en-US")+' a year at $'+esc((+t.wage)%1?(+t.wage).toFixed(2):t.wage)+' an hour'+(ws.url&&/^https?:\/\//.test(ws.url)?' (<a href="'+esc(ws.url)+'" target="_blank" rel="noopener">'+esc(ws.label||"wage source")+'</a>)':'')+', over 48 working weeks.':'')+(t.note?' '+esc(t.note):'')+' <span class="pill draft">Estimate</span></p>'}
+function tsFields(i){const d=(S.regDraft[i._doc]||{}).timeSaved||i.timeSaved||{};const F=(k,l,num)=>'<label class="f">'+l+'<input data-t="'+k+'"'+(num?' type="number" min="0" step="any"':'')+' value="'+esc(d[k]!=null&&d[k]!==0?d[k]:"")+'"></label>';
+  return '<div class="tsgrid"><p class="lbl" style="grid-column:1/-1;margin:0">Time given back (estimate for a typical person in the role)</p>'+F("role","Role that would use it")+F("perWeek","Times a week",1)+F("minBefore","Minutes each time before",1)+F("minAfter","Minutes each time with it",1)+F("wage","Hourly base wage (optional)",1)+'</div>'}
+function needsDraft(i){return /^in$/i.test(i.include)&&!hasProp(i)&&DRAFT_KEYS.some(k=>!String(i[k]||"").trim())}
+function itemBusy(i){const lim=Date.now()-3*3600*1000;return S.acts.find(a=>(a.kind==="design"||a.kind==="approve"||a.kind==="draft"||a.kind==="estimate")&&a.status==="running"&&Date.parse(a.startedAt||0)>lim&&(arr(a.items).includes(i.id)||a.source===i.id))}
+function listReady(){return S.items.length&&!S.items.some(i=>isOpen(i)||hasMatch(i))}
+function srcRunning(k){const lim=Date.now()-3*3600*1000;return S.acts.find(a=>a.kind==="source"&&a.source===k&&a.status==="running"&&Date.parse(a.startedAt||0)>lim)}
+function dmy(d){try{return new Intl.DateTimeFormat("en-GB",{timeZone:tzIana(),day:"numeric",month:"short",year:"numeric"}).format(d||new Date())}catch(e){return new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric"}).format(d||new Date())}}
+function whereOf(u){u=String(u||"");if(/claude\.ai\/(chat|code)\//.test(u))return "chat";if(/claude\.ai\/artifact\//.test(u))return "artifact";if(/(drive|docs)\.google\.com/.test(u))return "drive";if(/mail\.google\.com/.test(u))return "gmail";if(/github\.com/.test(u))return "github";return "link"}
+function foundList(i){const out=[];const add=f=>{if(!f)return;const u=/^https?:\/\//.test(f.url||"")?f.url:"";if(u&&out.some(x=>x.url===u))return;if(!u&&out.some(x=>!x.url&&x.where===f.where&&(x.label||"")===(f.label||"")))return;out.push(Object.assign({},f,{url:u}))};
+  arr(i.found).forEach(add);[i.conceived,i.built].forEach(d=>{if(d&&/^https?:\/\//.test(d.url||""))add({where:whereOf(d.url),url:d.url,label:d.label||"",date:d.text||""})});return out}
+function foundText(f){return f.label||((WHERE[f.where]||"Link")+(f.date?", "+f.date:""))}
+function foundLink(f,t){return f.url?'<a href="'+esc(f.url)+'" target="_blank" rel="noopener">'+esc(t)+'</a>':esc(t)}
+function foundShort(i){const L=foundList(i);return L.length?'<br><span class="found">Found in: '+L.map(f=>foundLink(f,WHERE[f.where]||"Link")).join(", ")+'</span>':""}
+function foundFull(i){const L=foundList(i);return '<p><span class="lbl">Found in.</span> '+(L.length?L.map(f=>foundLink(f,foundText(f))).join("; "):'<span class="empty">Not recorded yet. Claude adds it on its next monthly look.</span>')+'</p>'}
+function parseFound(txt){return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split("|"),label=(p[0]||"").trim(),url=(p[1]||"").trim();return url?{where:whereOf(url),label,url}:{where:"manual",label}})}
+function fmtSize(n){n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+" MB":n>=1024?Math.round(n/1024)+" KB":n+" bytes"}
+function fileHref(f){if(f.assetId)return "/_blob/"+encodeURIComponent(f.assetId);return /^https:\/\//.test(f.url||"")?f.url:""}
+function filesView(list){list=arr(list);if(!list.length)return "";return '<div class="files">'+list.map(f=>{const h=fileHref(f);return '<div class="file">'+(h?'<a href="'+esc(h)+'" target="_blank" rel="noopener">'+esc(f.name||"File")+'</a>':'<b>'+esc(f.name||"File")+'</b>')+(f.kind==="link"&&!h?' <span class="match">No link yet</span>':'')+(f.size?'<span class="note">'+esc(fmtSize(f.size))+'</span>':'')+(f.addedAt?'<span class="note">added '+esc(String(f.addedAt).slice(0,10))+'</span>':'')+(f.kind==="upload"&&/^https:\/\//.test(f.sourceUrl||"")?'<span class="note">Saved copy. <a href="'+esc(f.sourceUrl)+'" target="_blank" rel="noopener">Original</a></span>':'')+(f.sha256?'<span class="fp">Fingerprint: '+esc(f.sha256)+'</span>':'')+'</div>'}).join("")+'</div>'}
+function filesEdit(){const list=S.editFiles;if(!list.length)return '<p class="note">No files yet.</p>';return list.map((f,k)=>{const h=fileHref(f);let x='<div class="file">';
+  if(f.kind==="upload")x+=(h?'<a href="'+esc(h)+'" target="_blank" rel="noopener">'+esc(f.name)+'</a>':esc(f.name))+'<span class="note">Stored here, '+esc(fmtSize(f.size))+'</span>'+(/^https:\/\//.test(f.sourceUrl||"")?'<a href="'+esc(f.sourceUrl)+'" target="_blank" rel="noopener">Original</a>':'');
+  else x+=(f.sha256?'<b>'+esc(f.name)+'</b><span class="note">'+esc(fmtSize(f.size))+'</span>':'<input data-fi="'+k+'" data-ff="name" value="'+esc(f.name||"")+'" placeholder="What the link is, for example Final CAD model">')+'<input data-fi="'+k+'" data-ff="url" value="'+esc(f.url||"")+'" placeholder="Paste the link to where this file is kept (https://...)">';
+  if(f.sha256)x+='<span class="fp">Fingerprint: '+esc(f.sha256)+'</span>';
+  if(f.note)x+='<span class="match">'+esc(f.note)+'</span>';
+  return x+'<button class="btn danger sm" data-act="rm-file" data-fi="'+k+'" type="button">Remove</button></div>'}).join("")}
+function refreshFiles(){const el=document.querySelector("[data-files]");if(el)el.innerHTML=filesEdit()}
+async function sha256(f){if(!(window.crypto&&crypto.subtle)||f.size>1073741824)return "";const b=await crypto.subtle.digest("SHA-256",await f.arrayBuffer());return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("")}
+function storable(f){if(!S.assets||f.size>MAXUP)return false;const ty=f.type||"";if(ty==="image/svg+xml")return f.size<=2*1024*1024;return /^image\/|^video\/|^text\//.test(ty)||ty==="application/pdf"||ty==="application/json"}
+async function addFiles(list){setMsg("files","Adding "+list.length+" file"+(list.length===1?"":"s")+"...");
+  for(const f of list){let fp="";try{fp=await sha256(f)}catch(e){}
+    let entry={kind:"link",name:f.name,size:f.size,url:"",sha256:fp,addedAt:nowIso()};
+    if(storable(f)){try{const r=await S.assets.upload(f);entry={kind:"upload",name:f.name,assetId:r.id,contentType:r.contentType||f.type,size:r.sizeBytes||f.size,sha256:fp,addedAt:nowIso()};S.editUploaded.push(r.id)}catch(e){entry.note="Could not store this file here. Paste a link to where it is kept."}}
+    else entry.note=f.size>MAXUP&&S.assets?"Too large to store here. Paste a link to where it is kept.":"This kind of file cannot be stored here. Paste a link to where it is kept.";
+    S.editFiles.push(entry);refreshFiles()}
+  setMsg("files","")}
+function startEdit(o){S.edit=o;const it=o.doc&&S.items.find(i=>i._doc===o.doc);S.editFiles=JSON.parse(JSON.stringify(arr(it&&it.files)));S.editUploaded=[]}
+async function dropUploads(keep){if(!S.assets)return;const k=new Set(arr(keep).map(f=>f.assetId).filter(Boolean));for(const id of S.editUploaded)if(!k.has(id)){try{await S.assets.delete(id)}catch(e){}}S.editUploaded=[]}
+function goTo(id){showTab("approval");requestAnimationFrame(()=>{const el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});if(el.tagName==="TR"){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}showBack(el.tagName==="TR"&&!!document.getElementById("needs"))})}
+function toast(text){let el=document.getElementById("toast");if(!el){el=document.createElement("div");el.id="toast";el.setAttribute("role","status");document.body.appendChild(el)}el.textContent=text;clearTimeout(toast.t);toast.t=setTimeout(()=>el.remove(),5000)}
+function showBack(on){let b=document.getElementById("back-needs");if(!on){if(b)b.remove();return}if(!b){b=document.createElement("button");b.id="back-needs";b.className="btn primary";b.type="button";b.dataset.act="goto-needs";b.textContent="Back to Needs your decision";document.body.appendChild(b)}}
+function renderDashboard(){
+  const v=$("view-dashboard");
+  if(!S.loaded){v.innerHTML='<div class="panel"><p class="empty">'+(S.db===false?"Sign in to see your list.":"Loading...")+'</p></div>';return}
+  const c=counts(),m=S.main;
+  let next;
+  if(!S.items.length)next="Your list is empty. Run the Setup Prompt in a new Claude chat to find your candidates.";
+  else if(c.none||c.Discuss){const op=S.items.filter(isOpen).sort(sortItems),names=op.slice(0,3).map(itemLabel).join(", ")+(op.length>3?" and "+(op.length-3)+" more":"");next="Decide In or Out on "+names+". Open the Approval List: the item"+(op.length===1?" is":"s are")+" in the Needs your decision box at the top. Then go back to your setup chat and send: My approvals are done."}
+  else next="Every item is decided. Review the Exhibit, then download it as Word or PDF and take it to your lawyer before you sign anything.";
+  let h='';
+  h+='<div class="strip">'+[["In",c.In],["Out",c.Out],["Discuss",c.Discuss,1],["Not set",c.none,1],["Dates to confirm",c.confirm,1]].concat(S.items.some(patOn)?[["Patents and applications",S.items.filter(patOn).length,2]]:[]).map(x=>x[2]&&x[1]?'<button class="stat" data-act="'+(x[2]===2?"goto-patents":"goto-needs")+'" type="button" title="Show these items"><b>'+x[1]+'</b><span>'+x[0]+'</span></button>':'<div class="stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join("")+'</div>';
+  h+='<div class="panel"><h3>Next step</h3><p style="margin:0">'+esc(next)+'</p></div>';
+  {const ts=S.items.filter(i=>/^in$/i.test(i.include)&&tsCalc(i.timeSaved)).map(i=>({i,c:tsCalc(i.timeSaved)})).sort((a,b)=>b.c.hrs-a.c.hrs),nIn=S.items.filter(i=>/^in$/i.test(i.include)).length;
+    if(ts.length){const sum=Math.round(ts.reduce((s,x)=>s+x.c.hrs,0)*10)/10,avg=Math.round(ts.reduce((s,x)=>s+x.c.pct,0)/ts.length);
+      h+='<div class="panel"><h3>Time given back</h3><p style="margin:0 0 8px">'+ts.length+' of '+nIn+' inventions marked In have an estimate. Each one gives back about '+avg+'% of the time its task used to take, on average. Added together, they give back about '+sum+' hours a week, each estimated for its own typical user.</p><div class="tw"><table class="t"><thead><tr><th>Item</th><th>Typical user</th><th>Hours a week</th><th>Less time</th></tr></thead><tbody>'+ts.slice(0,10).map(x=>'<tr><td>'+esc(x.i.id)+' '+esc(x.i.name)+'</td><td>'+esc(x.i.timeSaved.role||"")+'</td><td>'+x.c.hrs+'</td><td>'+x.c.pct+'%</td></tr>').join('')+'</tbody></table></div>'+(ts.length>10?'<p class="note">The top 10 are shown. Every estimate is on its Register entry.</p>':'')+'</div>'}}
+  if(S.canWrite&&/^0\./.test(String(m.docVersion||"0.1")))h+='<div class="panel"><div class="bar"><div><h3>Approve your list</h3><p class="note" style="margin-top:4px">'+(listReady()?'Every item is decided. Approving makes this version 1.0 and records you as the approver. Later changes become 1.1, 1.2 and so on.':'Decide every item on the Approval List first, then approve the list as version 1.0.')+'</p></div><button class="btn primary" data-act="approve-list" type="button"'+(listReady()?'':' disabled')+'>Approve as version 1.0</button></div>'+msgSpan("appr")+'</div>';
+  h+='<div class="panel"><h3>Document control</h3><div class="tw"><table class="t"><tbody>'+
+    [["Document ID",m.docId||"Not set"],["Owner",(m.name||"")+(m.name?". Every item on this list is owned by "+m.name+" personally.":"")],["Classification","Confidential (Approval List and Register). The Exhibit is written for disclosure."],["Current version",m.docVersion||"0.1 (Draft, becomes 1.0 on approval)"],["Inventions Tracker version",APP_VERSION],["Review cycle","On every new invention, and before signing any employment or contractor agreement"],["Time zone","All times "+(m.timezone||"local")]].map(r=>'<tr><th style="width:200px">'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>').join("")+'</tbody></table></div>';
+  h+='<h3 style="font-size:15px">Revision history (oldest first)</h3><div class="tw"><table class="t"><thead><tr><th>Version</th><th>Date</th><th>Time</th><th>Author</th><th>Description of change</th><th>Approved by</th></tr></thead><tbody>'+
+    (S.revs.length?S.revs.map(r=>'<tr><td>'+esc(r.version)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.time)+'</td><td>'+esc(r.author)+'</td><td>'+esc(r.description)+'</td><td>'+esc(r.approvedBy)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No revisions yet.</td></tr>')+'</tbody></table></div></div>';
+  const acts=S.acts.slice().sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt))).slice(0,5);
+  if(acts.length)h+='<div class="panel"><h3>Recent activity</h3><ul class="plain">'+acts.map(a=>'<li>'+esc(a.label||a.kind)+': '+esc(a.status)+(a.result?'. '+esc(a.result):'')+'</li>').join("")+'</ul></div>';
+  v.innerHTML=h;
+}
+function nextId(type){let n=0;S.items.forEach(i=>{const m=String(i.id).match(new RegExp("^"+type+"-(\\d+)$"));if(m)n=Math.max(n,+m[1])});arr(S.main.retiredIds).forEach(r=>{const m=String(r).match(new RegExp("^"+type+"-(\\d+)$"));if(m)n=Math.max(n,+m[1])});return type+"-"+String(n+1).padStart(2,"0")}
+function editRow(it,isNew,type){
+  const t=it.type||type,cols=t==="D"?6:7;
+  const di=(k,lbl)=>{const d=it[k]||{};return '<label class="f">'+lbl+' date<input data-f="'+k+'.text" value="'+esc(d.text||"")+'" placeholder="13 Mar 2026, On or before 2 Oct 2026, or Confirm"></label><label class="f">'+lbl+' record link<input data-f="'+k+'.url" value="'+esc(d.url||"")+'" placeholder="https://..."></label><label class="f">'+lbl+' link text<input data-f="'+k+'.label" value="'+esc(d.label||"")+'" placeholder="Chat, 13 Mar 2026"></label>'};
+  return '<tr class="edrow"><td colspan="'+(cols+1)+'"><div class="grid2">'+
+    (isNew?'<label class="f">ID<input data-f="id" value="'+esc(it.id)+'"></label>':'')+
+    '<label class="f">Item<input data-f="name" value="'+esc(it.name||"")+'"></label>'+
+    '<label class="f">Parent ID (for a sub-item)<input data-f="parent" value="'+esc(it.parent||"")+'" placeholder="S-01"></label></div>'+
+    '<label class="f">Also known as (other names this item went by, separated by commas)<input data-f="aka" value="'+esc(arr(it.aka).join(", "))+'" placeholder="Working name, title on the patent filing"></label>'+
+    '<label class="f">What it is<textarea data-f="what">'+esc(it.what||"")+'</textarea></label>'+
+    '<div class="grid2">'+di("conceived","Conceived")+(t!=="D"?di("built","Built"):"")+'</div>'+
+    patentEdit(it)+
+    '<div class="filesec"><h4>Files and links</h4><p class="note">Add drawings, photos, PDFs and any other files. Images, PDFs, video and text files up to 20 MB are stored here. For zip, CAD and other files, the page records the file\'s fingerprint, a code that changes if the file ever changes, and you paste a link to where the file is kept, such as Google Drive.</p><div class="files" data-files>'+filesEdit()+'</div><div class="rowb"><label class="btn sm">Add files<input type="file" multiple data-act="add-files" hidden></label><button class="btn sm" data-act="add-link" type="button">Add a link</button>'+msgSpan("files")+'</div></div>'+
+    '<label class="f">Where it was found (one per line: what it is | link). Links in the Conceived and Built dates are shown too.<textarea data-f="foundText" placeholder="Drawing in Google Drive | https://drive.google.com/...">'+esc(arr(it.found).map(f=>(f.label||WHERE[f.where]||"")+(f.url?" | "+f.url:"")).join("\n"))+'</textarea></label>'+
+    '<label class="f">Notes<textarea data-f="notes">'+esc(it.notes||"")+'</textarea></label>'+
+    '<div class="rowb"><button class="btn primary sm" data-act="save-row" data-type="'+t+'" data-new="'+(isNew?1:0)+'" data-id="'+esc(it._doc||"")+'" type="button">Save</button><button class="btn sm" data-act="cancel-row" type="button">Cancel</button>'+(!isNew?'<button class="btn danger sm" data-act="del-row" data-id="'+esc(it._doc)+'" type="button">Remove item</button>':'')+msgSpan("row")+'</div></td></tr>';
+}
+function patentEdit(it){const p=it.patent||{},on=!!p.on;
+  const sel=(k,lbl,opts)=>'<label class="f req"><span class="l">'+lbl+'</span><select data-f="patent.'+k+'"><option value="">Choose</option>'+opts.map(o=>'<option'+(p[k]===o?" selected":"")+'>'+esc(o)+'</option>').join("")+'</select></label>';
+  const inp=(k,lbl,ph,req)=>'<label class="f'+(req?" req":"")+'"><span class="l">'+lbl+'</span><input data-f="patent.'+k+'" value="'+esc(p[k]||"")+'" placeholder="'+esc(ph)+'"></label>';
+  return '<label class="chk"><input type="checkbox" data-f="patent.on" data-act="pat-toggle"'+(on?" checked":"")+'> Patent filed or granted?</label>'+
+  '<div class="patbox" data-patbox'+(on?"":" hidden")+'><h4>Patent</h4><p class="note">Fields marked with * are required. Patent number and issue date become required when the status is Granted.</p><div class="grid2">'+
+  sel("status","Status",PAT_STATUS)+sel("kind","Patent type",PAT_KIND)+inp("office","Country or patent office","United States (USPTO)",1)+inp("appNumber","Application number","17/123,456",1)+inp("filed","Filing date","12 Mar 2026",1)+
+  inp("pubNumber","Publication number","US 2026/0123456 A1")+inp("patentNumber","Patent number (required once granted)","US 11,234,567 B2")+inp("issued","Issue date (required once granted)","4 Nov 2026")+
+  inp("title","Title as filed","")+inp("inventors","Inventors","")+inp("owner","Owner on record","Who the patent is assigned to")+inp("url","Link to the official record","https://...")+'</div></div>'}
+function patentsPanel(){const list=S.items.filter(patOn).sort(sortItems);if(!list.length)return "";
+  return '<div class="panel" id="patents"><h3>Patents and patent applications</h3><p class="note">Every item with Patent filed or granted? ticked, at any stage.</p><div class="tw"><table class="t"><thead><tr><th>ID</th><th>Item</th><th>Status</th><th>Patent or application number</th><th>Filed</th><th>Issued</th><th></th></tr></thead><tbody>'+
+  list.map(i=>{const p=i.patent||{},num=patNumber(p),link=/^https:\/\//.test(p.url||"");return '<tr><td class="idc">'+esc(i.id)+'</td><td>'+esc(i.name)+'</td><td>'+esc(p.status||"")+(p.kind?'<br><span class="note">'+esc(p.kind)+'</span>':'')+'</td><td>'+(link?'<a href="'+esc(p.url)+'" target="_blank" rel="noopener">'+esc(num)+'</a>':esc(num))+(p.office?'<br><span class="note">'+esc(p.office)+'</span>':'')+'</td><td>'+esc(p.filed||"")+'</td><td>'+esc(p.issued||"")+'</td><td><button class="btn sm" data-act="goto-row" data-id="'+esc(i._doc)+'" type="button">Go to row</button></td></tr>'}).join("")+'</tbody></table></div></div>'}
+function needsPanel(){
+  const pu=S.items.filter(hasProp).sort(sortItems),mt=S.items.filter(hasMatch).sort(sortItems),op=S.items.filter(i=>isOpen(i)&&!hasMatch(i)).sort(sortItems),dt=S.items.filter(i=>!isOpen(i)&&needsDate(i)).sort(sortItems);
+  if(!op.length&&!dt.length&&!mt.length&&!pu.length)return "";
+  const go=i=>'<button class="btn sm" data-act="goto-row" data-id="'+esc(i._doc)+'" type="button">Go to row</button>';
+  const short=s=>{s=String(s||"");return s.length>140?s.slice(0,137).replace(/\s+\S*$/,"")+"...":s};
+  let h='<div class="panel needs" id="needs"><h3>Needs your decision</h3><p class="note">Choose In, Out or Discuss right here, or use Go to row to see the item in the full list. Each item leaves this box once it is decided.</p>';
+  if(pu.length){
+    h+='<div class="bar"><h3 style="font-size:15px">Suggested updates</h3>'+(S.canWrite?'<button class="btn primary sm" data-act="prop-approve-all" type="button">Approve all ('+pu.length+')</button>':'')+'</div><p class="note">Claude found new work that changes these items. Approve to apply the changes, Edit New Version to adjust them first, or Reject with a reason so Claude does not suggest them again.</p>';
+    pu.forEach(i=>{const pr=i.proposed;h+='<div class="srcrow" id="prop-'+esc(i._doc)+'"><h4>'+esc(i.id)+' '+esc(i.name)+'</h4><ul class="chg">'+arr(pr.changes).map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul>'+((pr.fields||{}).timeSaved?tsLine({timeSaved:pr.fields.timeSaved}):'')+(arr(pr.sources).length?'<p class="note" style="margin:0">Based on: '+arr(pr.sources).map(s=>/^https?:\/\//.test(s.url||"")?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.label||"source")+'</a>':esc(s.label||"")).join(", ")+'</p>':'')+
+      (S.canWrite?(S.rejecting===i._doc?'<div class="rejbox"><input id="rej-reason" placeholder="Reason, so Claude does not suggest this again" aria-label="Reason for rejecting"><button class="btn danger sm" data-act="prop-reject-go" data-id="'+esc(i._doc)+'" type="button">Reject</button><button class="btn sm" data-act="prop-reject-cancel" type="button">Cancel</button></div>':'<div class="rowb"><button class="btn primary sm" data-act="prop-approve" data-id="'+esc(i._doc)+'" type="button">Approve</button><button class="btn sm" data-act="prop-edit" data-id="'+esc(i._doc)+'" type="button">Edit New Version</button><button class="btn danger sm" data-act="prop-reject" data-id="'+esc(i._doc)+'" type="button">Reject</button></div>'):'')+'</div>'});
+  }
+  if(mt.length){
+    h+='<h3 style="font-size:15px">Possible matches</h3><p class="note">Claude found these and thinks each may be the same invention as an item you already have. Same item merges them into one record and keeps the earliest dates. Different items keeps both.</p><div class="tw"><table class="t"><thead><tr><th>New item</th><th>May be the same as</th><th>Why</th><th></th></tr></thead><tbody>'+
+      mt.map(i=>{const pm=i.possibleMatch,tg=S.items.find(x=>x.id===pm.id);return '<tr><td><b>'+esc(i.id)+'</b> '+esc(i.name)+'</td><td><b>'+esc(pm.id)+'</b> '+esc(tg?tg.name:"")+'</td><td>'+esc(pm.reason||"")+'</td><td class="rowb">'+(S.canWrite?'<button class="btn primary sm" data-act="merge" data-id="'+esc(i._doc)+'" type="button">Same item</button><button class="btn sm" data-act="not-same" data-id="'+esc(i._doc)+'" type="button">Different items</button>':'')+'<button class="btn sm" data-act="goto-row" data-id="'+esc(i._doc)+'" type="button">Go to row</button></td></tr>'}).join("")+'</tbody></table></div>';
+  }
+  if(op.length){
+    h+='<div class="tw"><table class="t"><thead><tr><th>ID</th><th>Item</th><th>What it is</th><th>Include</th><th></th></tr></thead><tbody>'+
+      op.map(i=>'<tr><td class="idc">'+esc(i.id)+'</td><td>'+esc(i.name)+'</td><td>'+esc(short(i.what))+foundShort(i)+'</td><td>'+(S.canWrite?'<select data-act="incl" data-id="'+esc(i._doc)+'" aria-label="Include '+esc(i.id)+'">'+["","In","Out","Discuss"].map(o=>'<option value="'+o+'"'+((i.include||"")===o?" selected":"")+'>'+(o||"Choose")+'</option>').join("")+'</select>':inclPill(i.include))+'</td><td>'+go(i)+'</td></tr>').join("")+'</tbody></table></div>';
+  }
+  const dts=S.items.filter(needsDate).sort(sortItems);
+  if(dts.length){
+    const which=i=>[isConfirm(i.conceived)?"Conceived":"",i.type!=="D"&&isConfirm(i.built)?"Built":""].filter(Boolean).join(" and ");
+    h+='<h3 style="font-size:15px">Dates to confirm</h3><div class="tw"><table class="t"><thead><tr><th>ID</th><th>Item</th><th>Date needed</th><th></th></tr></thead><tbody>'+
+      dts.map(i=>'<tr><td class="idc">'+esc(i.id)+'</td><td>'+esc(i.name)+'</td><td>'+esc(which(i))+'</td><td class="rowb">'+(S.canWrite?'<button class="btn sm" data-act="edit-goto" data-id="'+esc(i._doc)+'" type="button">Edit date</button>':'')+go(i)+'</td></tr>').join("")+'</tbody></table></div>';
+  }
+  return h+'</div>';
+}
+function renderApproval(){
+  const v=$("view-approval");
+  if(!S.loaded){v.innerHTML="";return}
+  const L=S.lists||{};
+  let h=(S.canWrite?'<div class="panel"><div class="addbar"><label class="f">Add a new item<select id="add-type" aria-label="Type of new item">'+TYPES.map(([t,head])=>'<option value="'+t+'">'+esc(head)+'</option>').join("")+'</select></label><button class="btn primary sm" data-act="add-typed" type="button">Add new</button></div></div>':'')+needsPanel()+patentsPanel()+'<div class="panel"><h3>How to use this list</h3><p style="margin:0">Set the Include column on each row to In, Out or Discuss, and correct any date you know better. Rows marked In move to the Register with full detail, then to the Exhibit in general terms.</p><ul class="plain"><li>Conceived is the earliest dated record of the idea. Built is the earliest dated record of a working version. "On or before" means the record proves the date was no later than that.</li><li>"Confirm" means no dated record was found. Fill in the date, or a date range you are confident of. A row that shows an Exhibit date is already settled for the Exhibit and does not count as open.</li><li>Each ID stays with its item for good: M for methodologies, S for software built, D for designed but not built, P for physical products.</li><li>Tick Patent filed or granted? on any item that has a patent or a patent application, at any stage. Its patent details then show in Patents and patent applications, and on the Exhibit.</li><li>Found in shows where Claude found each item, with links. It stays on this page and never goes on the Exhibit. Claude looks in the sources shown at the top right. Turn them on or off, and choose how often Claude looks, in Settings.</li></ul></div>';
+  if(S.items.length)h+='<div class="panel regbar"><div class="rowb"><input type="search" id="ap-q" placeholder="Search ID, name, what it is or notes" aria-label="Search the Approval List" value="'+esc(S.apQ)+'"><select id="ap-type" aria-label="Type"><option value="">All types</option>'+TYPES.map(([k,l])=>'<option value="'+k+'"'+(S.apType===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select><select id="ap-incl" aria-label="Include">'+[["","Any decision"],["none","Not decided"],["in","In"],["out","Out"],["discuss","Discuss"]].map(([k,l])=>'<option value="'+k+'"'+(S.apIncl===k?' selected':'')+'>'+l+'</option>').join('')+'</select><select id="ap-show" aria-label="Show"><option value="">All items</option>'+[["pat","Has a patent"],["match","Possible match"],["date","Date to confirm"],["prop","Has a suggested update"]].map(([k,l])=>'<option value="'+k+'"'+(S.apShow===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+(S.canWrite?'<div class="rowb"><label class="regsel" style="min-width:150px"><input type="checkbox" id="ap-all"> Select all shown</label><button class="btn sm" data-act="ap-mark" data-val="In" type="button">Mark checked as In</button><button class="btn sm" data-act="ap-mark" data-val="Out" type="button">Mark checked as Out</button><span class="note" id="ap-count"></span></div>':'<span class="note" id="ap-count"></span>')+'</div>';
+  TYPES.forEach(([t,head,line])=>{
+    const its=S.items.filter(i=>i.type===t).sort(sortItems);const isD=t==="D";
+    h+='<div class="panel aptype" data-type="'+t+'"><div class="bar"><div><h3>'+head+'</h3><p class="note">'+line+'</p></div>'+(S.canWrite?'<button class="btn sm" data-act="add-row" data-type="'+t+'" type="button">Add an item</button>':'')+'</div><div class="tw"><table class="t"><thead><tr><th>ID</th><th>Item</th><th>What it is</th><th>Conceived</th>'+(isD?'':'<th>Built</th>')+'<th>Include</th><th>Notes</th><th></th></tr></thead><tbody>';
+    if(S.edit&&S.edit.isNew&&S.edit.type===t)h+=editRow({id:nextId(t),type:t},true,t);
+    if(!its.length&&!(S.edit&&S.edit.isNew&&S.edit.type===t))h+='<tr><td colspan="'+(isD?7:8)+'" class="empty">None yet.</td></tr>';
+    its.forEach(i=>{
+      if(S.edit&&!S.edit.isNew&&S.edit.doc===i._doc){h+=editRow(i,false);return}
+      const sub=!!i.parent;
+      const cls=[sub?"subrow":"",isOpen(i)||needsDate(i)?"open":""].filter(Boolean).join(" ");
+      const ahay=[i.id,i.name,arr(i.aka).join(' '),i.what,i.notes].join(' ').toLowerCase();
+      h+='<tr id="row-'+esc(i._doc)+'"'+(cls?' class="'+cls+'"':'')+' data-ap="1" data-hay="'+esc(ahay)+'" data-incl="'+esc((i.include||'none').toLowerCase())+'" data-pat="'+(patOn(i)?1:0)+'" data-match="'+(hasMatch(i)?1:0)+'" data-date="'+(needsDate(i)?1:0)+'" data-prop="'+(hasProp(i)?1:0)+'"><td class="idc">'+(S.canWrite?'<input type="checkbox" class="apchk" data-sel="'+esc(i._doc)+'"'+(S.apSel.has(i._doc)?' checked':'')+' aria-label="Select '+esc(i.id)+'" style="width:auto;margin-right:6px">':'')+(sub?'↳ ':'')+esc(i.id)+'</td><td>'+esc(i.name)+(patOn(i)?' <span class="pill pat">'+esc(patLabel(i))+'</span>':'')+(arr(i.aka).length?'<br><span class="note">Also known as '+esc(arr(i.aka).join(", "))+'</span>':'')+(hasMatch(i)?'<br><span class="match">Possible match with '+esc(i.possibleMatch.id)+'</span>':'')+'</td><td class="wt">'+esc(i.what)+(arr(i.files).length?'<br><span class="note">'+arr(i.files).length+' file'+(arr(i.files).length===1?'':'s')+'</span>':'')+foundShort(i)+'</td><td>'+dateHtml(i.conceived)+(i.exhibitDate?'<br><span class="note">Exhibit date: '+esc(i.exhibitDate)+'</span>':'')+'</td>'+(isD?'':'<td>'+dateHtml(i.built)+'</td>')+
+        '<td>'+(S.canWrite?'<select data-act="incl" data-id="'+esc(i._doc)+'" aria-label="Include '+esc(i.id)+'">'+["","In","Out","Discuss"].map(o=>'<option value="'+o+'"'+((i.include||"")===o?" selected":"")+'>'+(o||"Choose")+'</option>').join("")+'</select>':inclPill(i.include))+'</td><td>'+esc(i.notes)+'</td><td>'+(S.canWrite?'<button class="btn sm" data-act="edit-row" data-id="'+esc(i._doc)+'" type="button">Edit</button>':'')+'</td></tr>';
+    });
+    h+='</tbody></table></div><p class="note apnone" hidden>No matches in '+esc(head)+'.</p></div>';
+  });
+  h+='<div class="panel"><h3>Found, but not listed as inventions</h3><p class="note">Claude found these in your work but did not count them as inventions, because they are outputs or reference material. If one of them is something you created and want listed, add it above.</p>'+(arr(L.found).length?'<ul class="plain">'+arr(L.found).map(f=>'<li>'+esc(f)+'</li>').join("")+'</ul>':'<p class="empty" style="margin:0">None.</p>')+'</div>';
+  h+='<div class="panel"><div class="bar"><h3>For legal counsel before you sign</h3>'+(S.canWrite?'<button class="btn sm" data-act="edit-counsel" type="button">'+(S.edit&&S.edit.counsel?'Close':'Edit')+'</button>':'')+'</div>';
+  if(S.edit&&S.edit.counsel){h+='<label class="f">One question per line. Start each with a short label and a colon.<textarea id="counsel-text" style="min-height:140px">'+esc(arr(L.counsel).map(q=>(q.label?q.label+": ":"")+(q.question||"")).join("\n"))+'</textarea></label><div class="rowb"><button class="btn primary sm" data-act="save-counsel" type="button">Save</button>'+msgSpan("counsel")+'</div>'}
+  else h+=arr(L.counsel).length?'<ul class="plain">'+arr(L.counsel).map(q=>'<li><b>'+esc(q.label||"Question")+'.</b> '+esc(q.question)+'</li>').join("")+'</ul>':'<p style="margin:0">No ownership questions were found.</p>';
+  h+='</div><div class="panel"><h3>Where the dates come from</h3><p style="margin:0">'+esc(L.sources||"Not recorded yet.")+'</p><p class="note">Your own records, such as file dates, emails or code history, can move a date earlier.</p></div>';
+  v.innerHTML=h;applyApFilter();
+}
+function apFiltering(){return !!(S.apQ.trim()||S.apType||S.apIncl||S.apShow)}
+function applyApFilter(){const q=S.apQ.toLowerCase().trim();let n=0,tot=0;
+  document.querySelectorAll('#view-approval .aptype').forEach(pn=>{const typeOk=!S.apType||pn.dataset.type===S.apType;let shown=0,rows=0;
+    pn.querySelectorAll('tr[data-ap]').forEach(r=>{rows++;tot++;const ok=typeOk&&(!q||r.dataset.hay.includes(q))&&(!S.apIncl||r.dataset.incl===S.apIncl)&&(!S.apShow||r.dataset[S.apShow]==="1");r.hidden=!ok;if(ok){shown++;n++}});
+    const tw=pn.querySelector('.tw'),none=pn.querySelector('.apnone'),filt=apFiltering(),editing=!!pn.querySelector('tr:not([data-ap]) input, tr:not([data-ap]) textarea');
+    pn.hidden=!typeOk&&!editing;const hide=filt&&!shown&&!editing;if(tw)tw.hidden=hide;if(none)none.hidden=!hide;pn.querySelectorAll('.bar .note').forEach(x=>x.hidden=hide)});
+  const c=$("ap-count");if(c)c.textContent=n+" of "+tot+" shown"+(S.apSel.size?", "+S.apSel.size+" checked":"");
+  const all=$("ap-all");if(all){const vis=[...document.querySelectorAll('#view-approval tr[data-ap]:not([hidden]) .apchk')];all.checked=vis.length>0&&vis.every(x=>x.checked)}}
+function regField(i,k,lbl){return '<label class="f">'+lbl+'<textarea data-r="'+k+'">'+esc((S.regDraft[i._doc]||{})[k]!=null?S.regDraft[i._doc][k]:(i[k]||""))+'</textarea></label>'}
+function patentView(i){const p=i.patent||{},rows=[["Status",p.status],["Patent type",p.kind],["Country or patent office",p.office],["Application number",p.appNumber],["Filing date",p.filed],["Publication number",p.pubNumber],["Patent number",p.patentNumber],["Issue date",p.issued],["Title as filed",p.title],["Inventors",p.inventors],["Owner on record",p.owner]].filter(r=>r[1]);
+  return '<div class="patbox"><h4>Patent</h4><div class="tw"><table class="t"><tbody>'+rows.map(r=>'<tr><th style="width:220px">'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>').join("")+(/^https:\/\//.test(p.url||"")?'<tr><th>Official record</th><td><a href="'+esc(p.url)+'" target="_blank" rel="noopener">Open</a></td></tr>':'')+'</tbody></table></div></div>'}
+function renderRegister(){
+  const v=$("view-register");if(!S.loaded){v.innerHTML="";return}
+  const ins=S.items.filter(i=>/^in$/i.test(i.include)).sort(sortItems);
+  let h='<div class="panel"><h3>Register</h3><p style="margin:0">One entry for every item marked In on the Approval List. Each entry covers the problem the item solves, the value it was designed to bring, how it works and what sets it apart, so any item can be explained without going back to the original work. Items marked Out are not carried here.</p></div>';
+  if(!ins.length)h+='<div class="panel"><p class="empty" style="margin:0">No items are marked In yet.</p></div>';
+  else h+='<div class="panel regbar"><div class="rowb"><input type="search" id="reg-q" placeholder="Search ID, name or any text" aria-label="Search the Register" value="'+esc(S.regQ)+'"><select id="reg-type" aria-label="Type"><option value="">All types</option>'+TYPES.map(([k,l])=>'<option value="'+k+'"'+(S.regType===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select><select id="reg-quick" aria-label="Show"><option value="">All entries</option>'+[["none","No design document"],["draft","Design document not approved"],["pat","Has a patent"],["prop","Has a suggested update"],["nots","No time estimate"]].map(([k,l])=>'<option value="'+k+'"'+(S.regQuick===k?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'+(S.canWrite?regBulkHtml(ins):'<span class="note" id="reg-count"></span>')+'</div>';
+  ins.forEach(i=>{
+    const ed=S.regEdit===i._doc,dd=ddState(i),busy=itemBusy(i);
+    const hay=[i.id,i.name,i.what,i.problem,i.value,i.how,i.apart,i.related,arr(i.aka).join(' '),i.exhibitDesc].join(' ').toLowerCase();
+    h+='<div class="panel regentry" id="reg-'+esc(i._doc)+'" data-hay="'+esc(hay)+'" data-type="'+esc(i.type)+'" data-dd="'+dd+'" data-pat="'+(patOn(i)?1:0)+'" data-prop="'+(hasProp(i)?1:0)+'" data-ts="'+(tsCalc(i.timeSaved)?1:0)+'"><div class="bar"><h3>'+(S.canWrite?'<input type="checkbox" class="regchk" data-sel="'+esc(i._doc)+'"'+(S.regSel.has(i._doc)?' checked':'')+' aria-label="Select '+esc(i.id)+'" style="width:auto;margin-right:8px">':'')+esc(i.id)+' '+esc(i.name)+(dd==="draft"?' <span class="pill draft">Design document draft</span>':dd==="approved"?' <span class="pill ok">Design document approved</span>':'')+(hasProp(i)?' <span class="pill discuss">Suggested update</span>':'')+'</h3>'+(S.canWrite&&!ed?'<span class="rowb">'+(S.sample&&(needsDraft(i)||needsEstimate(i))&&!busy?'<button class="btn sm" data-act="reg-draft" data-id="'+esc(i._doc)+'" type="button">Draft with Claude</button>':'')+(busy?'<button class="btn sm" type="button" disabled>'+(busy.kind==="approve"?'Approving...':busy.kind==="draft"?'Drafting...':busy.kind==="estimate"?'Estimating...':'Creating design document...')+'</button>':dd==="none"?'<button class="btn sm" data-act="make-dd" data-id="'+esc(i._doc)+'" type="button">Create design document</button>':dd==="draft"?'<button class="btn sm" data-act="approve-dd" data-id="'+esc(i._doc)+'" type="button">Approve design document</button>':'')+'<button class="btn sm" data-act="reg-edit" data-id="'+esc(i._doc)+'" type="button">Edit</button></span>':'')+'</div>';
+    h+='<div class="tw"><table class="t"><thead><tr><th>Type</th><th>Status</th><th>Conceived</th><th>Built</th></tr></thead><tbody><tr><td>'+esc(TYPE_NAME[i.type]||i.type)+'</td><td>'+esc(i.status||(i.type==="D"?"Designed, not built":"Built"))+'</td><td>'+dateHtml(i.conceived)+'</td><td>'+(i.type==="D"?"Not built":dateHtml(i.built))+'</td></tr></tbody></table></div>';
+    if(ed){
+      h+='<div class="reg">'+regField(i,"what","What it is")+regField(i,"problem","Problem it solves")+regField(i,"value","Value it was designed to bring")+regField(i,"how","How it works")+regField(i,"apart","What sets it apart")+tsFields(i)+regField(i,"related","Related (IDs and item names only)")+
+        '<label class="f">Design documents (one per line: link text | link)<textarea data-r="designDocsText">'+esc((S.regDraft[i._doc]||{}).designDocsText!=null?S.regDraft[i._doc].designDocsText:arr(i.designDocs).map(d=>(d.label||"")+" | "+(d.url||"")).join("\n"))+'</textarea></label>'+
+        '<label class="f">Exhibit description (one or two general sentences, nothing confidential)<textarea data-r="exhibitDesc">'+esc((S.regDraft[i._doc]||{}).exhibitDesc!=null?S.regDraft[i._doc].exhibitDesc:(i.exhibitDesc||""))+'</textarea></label>'+
+        '<div class="rowb"><button class="btn primary sm" data-act="reg-save" data-id="'+esc(i._doc)+'" type="button">Save</button><button class="btn sm" data-act="reg-cancel" type="button">Cancel</button>'+msgSpan("reg")+'</div></div>';
+    } else {
+      const P=(k,l)=>'<p><span class="lbl">'+l+'.</span> '+(i[k]?esc(i[k]):'<span class="empty">Not written yet.</span>')+'</p>';
+      h+='<div class="reg">'+P("what","What it is")+P("problem","Problem it solves")+P("value","Value it was designed to bring")+P("how","How it works")+P("apart","What sets it apart")+tsLine(i)+'<p><span class="lbl">Related.</span> '+(i.related?esc(i.related):'None.')+'</p>'+foundFull(i)+(arr(i.aka).length?'<p><span class="lbl">Also known as.</span> '+esc(arr(i.aka).join(", "))+'</p>':'')+(patOn(i)?patentView(i):'')+(arr(i.files).length?'<p><span class="lbl">Files and links.</span></p>'+filesView(i.files):'')+(arr(i.designDocs).length?'<p><span class="lbl">Design documents.</span> '+arr(i.designDocs).map(d=>(/^https?:\/\//.test(d.url||"")?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">'+esc(d.label||"Design document")+'</a>':esc(d.label))+(d.approved?' <span class="pill ok">Approved, '+esc(d.approved.version||"1.0")+'</span>':' <span class="pill draft">Draft</span>')).join(", ")+'</p>':'')+'</div>';
+    }
+    h+='</div>';
+  });
+  v.innerHTML=h;applyRegFilter();
+}
+function regBulkHtml(ins){
+  const free=ins.filter(i=>!itemBusy(i)),nD=free.filter(needsDraft).length,nC=free.filter(i=>ddState(i)==="none").length,nA=free.filter(i=>ddState(i)==="draft").length,nE=free.filter(needsEstimate).length;
+  const B=(act,lbl,n)=>'<button class="btn sm" data-act="'+act+'" type="button"'+(n?'':' disabled')+'>'+lbl+' ('+n+')</button>';
+  let h='<div class="rowb"><span class="lbl" style="min-width:150px">For all that need it:</span>'+B("all-draft","Draft Register text",nD)+B("all-dd","Create design documents",nC)+B("all-approve","Approve design documents",nA)+B("all-estimate","Estimate time given back",nE)+'</div>';
+  h+='<div class="rowb"><label class="regsel" style="min-width:150px"><input type="checkbox" id="reg-all"> Select all shown</label><button class="btn sm" data-act="bulk-draft" type="button">Draft text for checked</button><button class="btn sm" data-act="bulk-dd" type="button">Create design documents for checked</button><button class="btn sm" data-act="bulk-approve" type="button">Approve checked design documents</button><button class="btn sm" data-act="bulk-estimate" type="button">Estimate time for checked</button><span class="note" id="reg-count"></span></div>';
+  if(S.confirmAppr){const list=S.items.filter(i=>S.confirmAppr.includes(i.id)).sort(sortItems);
+    h+='<div class="srcrow" id="appr-confirm"><h4>Approve '+list.length+' design document'+(list.length===1?'':'s')+'?</h4><p class="note" style="margin:0">Each one becomes version 1.0, Approved, with you as the approver. Open any of them first if you want to check it.</p><ul class="chg">'+list.map(i=>'<li>'+esc(i.id)+' '+esc(i.name)+': '+arr(i.designDocs).filter(d=>!d.approved).map(d=>/^https?:\/\//.test(d.url||"")?'<a href="'+esc(d.url)+'" target="_blank" rel="noopener">'+esc(d.label||"Design document")+'</a>':esc(d.label||"Design document")).join(", ")+'</li>').join("")+'</ul><div class="rowb"><button class="btn primary sm" data-act="appr-confirm-go" type="button">Confirm</button><button class="btn sm" data-act="appr-confirm-cancel" type="button">Cancel</button></div></div>'}
+  return h}
+function applyRegFilter(){const q=S.regQ.toLowerCase().trim();let n=0,tot=0;document.querySelectorAll('#view-register .regentry').forEach(el=>{tot++;const ok=(!q||el.dataset.hay.includes(q))&&(!S.regType||el.dataset.type===S.regType)&&(!S.regQuick||(S.regQuick==="pat"?el.dataset.pat==="1":S.regQuick==="prop"?el.dataset.prop==="1":S.regQuick==="nots"?el.dataset.ts==="0":el.dataset.dd===S.regQuick));el.hidden=!ok;if(ok)n++});
+  const c=$("reg-count");if(c)c.textContent=n+" of "+tot+" shown"+(S.regSel.size?", "+S.regSel.size+" selected":"");const all=$("reg-all");if(all){const vis=[...document.querySelectorAll('#view-register .regentry:not([hidden]) .regchk')];all.checked=vis.length>0&&vis.every(x=>x.checked)}}
+function exhibitItems(){return S.items.filter(i=>/^in$/i.test(i.include)).sort(sortItems)}
+function renderExhibit(){
+  const v=$("view-exhibit");if(!S.loaded){v.innerHTML="";return}
+  const m=S.main,name=m.name||"[Your name]";
+  let h='<div class="bar"><span class="rowb">'+(S.canWrite?'<button class="btn" data-act="exh-edit" type="button">'+(S.exhEdit?'Done editing':'Edit company, date and descriptions')+'</button>':'')+'</span><span class="rowb">'+msgSpan("exh")+'<button class="btn primary" data-act="dl-word" type="button">Download Word</button><button class="btn primary" data-act="dl-pdf" type="button">Download PDF</button></span></div>';
+  h+='<div class="exh"><h2>Exhibit: List of Prior Inventions</h2><div class="tw"><table class="t" style="max-width:640px"><tbody>'+
+    '<tr><th style="width:200px">Name</th><td>'+esc(name)+'</td></tr>'+
+    '<tr><th>Company</th><td>'+(S.exhEdit?'<input id="ex-company" value="'+esc(m.company||"")+'">':esc(m.company||""))+'</td></tr>'+
+    '<tr><th>Employment start date</th><td>'+(S.exhEdit?'<input id="ex-start" value="'+esc(m.startDate||"")+'" placeholder="1 December 2026">':esc(m.startDate||""))+'</td></tr>'+
+    '<tr><th>Date of this list</th><td>'+esc(todayLong())+'</td></tr></tbody></table></div>';
+  h+='<p style="margin:0">'+esc(exhibitPara())+'</p>';
+  const its=exhibitItems();
+  ["M","S","D","P"].forEach(t=>{const list=its.filter(i=>i.type===t);if(!list.length)return;
+    h+='<h3>'+EXH_HEAD[t]+'</h3><div class="tw"><table class="t"><thead><tr><th style="width:110px">ID</th><th style="width:200px">Title</th><th style="width:130px">Date</th><th>Description</th></tr></thead><tbody>'+
+      list.map(i=>'<tr'+(i.parent?' class="subrow"':'')+'><td class="idc">'+(i.parent?'↳ ':'')+esc(i.id)+'</td><td><b>'+esc(i.name)+'</b></td><td>'+esc(monthYear(i.conceived,i.exhibitDate))+'</td><td>'+(S.exhEdit?'<textarea data-exd="'+esc(i._doc)+'">'+esc(i.exhibitDesc||"")+'</textarea>':(i.exhibitDesc?esc(i.exhibitDesc):'<span class="empty">No description yet. Edit to add one.</span>'))+'</td></tr>').join("")+'</tbody></table></div>'});
+  const pats=its.filter(patOn);
+  if(pats.length)h+='<h3>Patents and patent applications</h3><div class="tw"><table class="t"><thead><tr><th style="width:110px">ID</th><th style="width:200px">Title</th><th>Status</th><th>Patent or application number</th><th>Filed</th><th>Issued</th></tr></thead><tbody>'+pats.map(i=>{const p=i.patent||{};return '<tr><td class="idc">'+esc(i.id)+'</td><td><b>'+esc(i.name)+'</b></td><td>'+esc(p.status||"")+'</td><td>'+esc(patNumber(p))+(p.office?'<br><span class="note">'+esc(p.office)+'</span>':'')+'</td><td>'+esc(p.filed||"")+'</td><td>'+esc(p.issued||"")+'</td></tr>'}).join("")+'</tbody></table></div>';
+  if(!its.length)h+='<p class="empty">No items are marked In yet.</p>';
+  h+='<div class="sig"><div>Typed name</div><div>Signature</div><div>Date</div></div></div>';
+  if(S.exhEdit)h+='<div class="rowb"><button class="btn primary" data-act="exh-save" type="button">Save</button>'+msgSpan("exh2")+'</div>';
+  h+='<p class="note">Download saves the Exhibit only. Check the Exhibit for names of people and companies before you hand it over, and review it with your lawyer before you sign anything.</p>';
+  v.innerHTML=h;
+}
+function exhibitPara(){const n=S.main.name||"[Your name]";return "Each item below was conceived, developed or reduced to practice by "+n+" before the employment start date shown above, and is owned by "+n+". Descriptions are general and do not disclose confidential details. Dated records supporting each item are kept separately and are available on request. Item numbers match the owner's internal register. Gaps in the numbering are items that were merged into other items or are not claimed as inventions."}
+
+/* ---------- writes ---------- */
+function collectRow(tr){const o={};tr.querySelectorAll("[data-f]").forEach(f=>{const k=f.dataset.f,val=f.type==="checkbox"?f.checked:f.value.trim();if(k.includes(".")){const[a,b]=k.split(".");o[a]=o[a]||{};o[a][b]=val}else o[k]=val});return o}
+async function applyProposal(it){const pr=it.proposed,f=pr.fields||{},u={updatedAt:nowIso(),proposed:null,updateHistory:arr(it.updateHistory).concat([{at:nowIso(),changes:arr(pr.changes),outcome:"approved"}])};
+  ["what","problem","value","how","apart","related","exhibitDesc","status"].forEach(k=>{if(typeof f[k]==="string"&&f[k].trim())u[k]=f[k]});
+  if(f.timeSaved&&typeof f.timeSaved==="object"){const ts=Object.assign({},f.timeSaved),c=tsCalc(ts);ts.hoursPerWeek=c?c.hrs:0;ts.pct=c?c.pct:0;ts.basis="estimate";u.timeSaved=ts}
+  await S.db.doc("items/"+it._doc).update(u)}
+async function addRevision(desc){
+  const m=S.main;let ver=m.docVersion||"0.1";const parts=String(ver).match(/^(\d+)\.(\d+)/);
+  if(parts)ver=parts[1]+"."+(+parts[2]+1);
+  const d=new Date(),id="r-"+d.getTime();
+  await S.db.doc("revisions/"+id).set({version:ver,date:today({year:"numeric",month:"2-digit",day:"2-digit"}).replace(/(\d+)\/(\d+)\/(\d+)/,"$3-$1-$2"),time:today({hour:"2-digit",minute:"2-digit",hour12:false}),author:m.name||"Owner",description:desc,approvedBy:m.name||"Owner",order:d.getTime()});
+  if(parts)await S.db.doc("settings/main").update({docVersion:ver});
+}
+document.addEventListener("input",e=>{if(e.target.id==="reg-q"){S.regQ=e.target.value;applyRegFilter();return}if(e.target.id==="ap-q"){S.apQ=e.target.value;applyApFilter();return}const f=e.target.closest("[data-fi][data-ff]");if(!f)return;const x=S.editFiles[+f.dataset.fi];if(x)x[f.dataset.ff]=f.value.trim()});
+document.addEventListener("change",async e=>{
+  if(e.target.id==="ap-type"){S.apType=e.target.value;applyApFilter();return}
+  if(e.target.id==="ap-incl"){S.apIncl=e.target.value;applyApFilter();return}
+  if(e.target.id==="ap-show"){S.apShow=e.target.value;applyApFilter();return}
+  if(e.target.id==="ap-all"){document.querySelectorAll("#view-approval tr[data-ap]:not([hidden]) .apchk").forEach(c=>{c.checked=e.target.checked;if(e.target.checked)S.apSel.add(c.dataset.sel);else S.apSel.delete(c.dataset.sel)});applyApFilter();return}
+  if(e.target.classList&&e.target.classList.contains("apchk")){if(e.target.checked)S.apSel.add(e.target.dataset.sel);else S.apSel.delete(e.target.dataset.sel);applyApFilter();return}
+  if(e.target.id==="reg-type"){S.regType=e.target.value;applyRegFilter();return}
+  if(e.target.id==="reg-quick"){S.regQuick=e.target.value;applyRegFilter();return}
+  if(e.target.id==="reg-all"){document.querySelectorAll("#view-register .regentry:not([hidden]) .regchk").forEach(c=>{c.checked=e.target.checked;if(e.target.checked)S.regSel.add(c.dataset.sel);else S.regSel.delete(c.dataset.sel)});applyRegFilter();return}
+  if(e.target.classList&&e.target.classList.contains("regchk")){if(e.target.checked)S.regSel.add(e.target.dataset.sel);else S.regSel.delete(e.target.dataset.sel);applyRegFilter();return}
+  if(e.target.id==="sched-freq"){const w=$("sched-day-wrap");if(w)w.hidden=e.target.value!=="weekly";return}
+  const up=e.target.closest('[data-act="add-files"]');if(up){const list=Array.from(up.files||[]);up.value="";if(list.length)await addFiles(list);return}
+  const s=e.target.closest('[data-act="incl"]');if(!s||!S.db)return;
+  const id=s.dataset.id,val=s.value,it=S.items.find(x=>x._doc===id);
+  try{await S.db.doc("items/"+id).update({include:val,updatedAt:nowIso()});
+    const left=S.items.filter(x=>x._doc!==id&&isOpen(x)).length,decided=/^(in|out)$/i.test(val);
+    toast((it?it.id+" ":"")+(val?"marked "+val:"set back to Not set")+". Saved."+(decided&&!left?" Everything is decided.":""))}
+  catch(err){alert2("Could not save. Try again.")}
+});
+function alert2(t){setMsg("row",t,true)}
+function renderDesk(){const dk=document.getElementById("desk"),dw=document.getElementById("deskw");if(!dk||!dw)return;const u=String((S.main||{}).pageUrl||"");let gone=false;try{gone=localStorage.getItem("it-desk")==="1"}catch(e){}
+  try{if(window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true)gone=true}catch(e){}
+  if(!gone&&/^https:\/\/claude\.ai\/[A-Za-z0-9_\-\/]+$/.test(u)){dk.href="https://doovli.app/inventions/index.html#u="+encodeURIComponent(u);dw.hidden=false}else dw.hidden=true}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="deskx"){try{localStorage.setItem("it-desk","1")}catch(_){}const w=document.getElementById("deskw");if(w)w.hidden=true}});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT")return;
+  const act=b.dataset.act;
+  if(act==="src"){const k=b.dataset.src;showTab("settings");requestAnimationFrame(()=>{const el=$("srcrow-"+k);if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}});return}
+  if(act==="approve-list"){if(!listReady())return;b.disabled=true;const m=S.main,nm=m.name||"Owner";
+    try{for(const r of S.revs)if(/pending/i.test(r.approvedBy||""))await S.db.doc("revisions/"+r._doc).update({approvedBy:nm});
+      const d=new Date();await S.db.doc("revisions/r-"+d.getTime()).set({version:"1.0",date:today({year:"numeric",month:"2-digit",day:"2-digit"}).replace(/(\d+)\/(\d+)\/(\d+)/,"$3-$1-$2"),time:today({hour:"2-digit",minute:"2-digit",hour12:false}),author:nm,description:"Approved as version 1.0.",approvedBy:nm,order:d.getTime()});
+      await S.db.doc("settings/main").update({docVersion:"1.0"});toast("Your list is approved as version 1.0.")}
+    catch(err){b.disabled=false;setMsg("appr","Could not save. Try again.",true)}return}
+  if(act==="prop-approve"||act==="prop-approve-all"){const list=act==="prop-approve"?[S.items.find(x=>x._doc===b.dataset.id)].filter(x=>x&&hasProp(x)):S.items.filter(hasProp).sort(sortItems);if(!list.length)return;b.disabled=true;
+    try{const done=[];for(const it of list){await applyProposal(it);done.push(it.id+" "+(it.name||"")+": "+arr(it.proposed.changes).join("; "))}
+      await addRevision("Updated "+done.join(". Updated "));toast(list.length===1?list[0].id+" updated. Saved.":list.length+" items updated. Saved.")}catch(err){b.disabled=false;toast("Could not save all of them. Try again.")}return}
+  if(act==="prop-edit"){const it=S.items.find(x=>x._doc===b.dataset.id);if(!it||!hasProp(it))return;const f=it.proposed.fields||{},dr={};["what","problem","value","how","apart","related","exhibitDesc"].forEach(k=>{if(typeof f[k]==="string")dr[k]=f[k]});if(f.timeSaved&&typeof f.timeSaved==="object")dr.timeSaved=f.timeSaved;
+    S.regDraft[it._doc]=dr;S.regEdit=it._doc;S.propEdit=it._doc;renderRegister();showTab("register");requestAnimationFrame(()=>{const el=$("reg-"+it._doc);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})});setMsg("reg","Claude's suggested text is filled in. Change it as you like, then Save.");return}
+  if(act==="prop-reject"){S.rejecting=b.dataset.id;renderApproval();requestAnimationFrame(()=>{const f=$("rej-reason");if(f)f.focus()});return}
+  if(act==="prop-reject-cancel"){S.rejecting=null;renderApproval();return}
+  if(act==="prop-reject-go"){const it=S.items.find(x=>x._doc===b.dataset.id);if(!it||!hasProp(it))return;const why=($("rej-reason")||{}).value||"";if(!why.trim()){toast("Add a short reason first.");return}
+    try{await S.db.doc("items/"+it._doc).update({updatedAt:nowIso(),proposed:null,rejectedUpdates:arr(it.rejectedUpdates).concat([{at:nowIso(),changes:arr(it.proposed.changes),reason:why.trim()}])});S.rejecting=null;toast("Rejected. Claude will not suggest those changes again.")}catch(err){toast("Could not save. Try again.")}return}
+  if(act==="ap-mark"){const val=b.dataset.val;const list=S.items.filter(i=>S.apSel.has(i._doc)&&!(document.getElementById("row-"+i._doc)||{}).hidden).filter(i=>(i.include||"")!==val);
+    if(!list.length){toast(S.apSel.size?"The checked items are already marked "+val+".":"Check at least one item first.");return}
+    b.disabled=true;try{for(const it of list)await S.db.doc("items/"+it._doc).update({include:val,updatedAt:nowIso()});S.apSel.clear();
+      const left=S.items.filter(x=>isOpen(x)&&!list.includes(x)).length;toast(list.length+" item"+(list.length===1?"":"s")+" marked "+val+". Saved."+(!left?" Everything is decided.":""))}
+    catch(err){b.disabled=false;toast("Could not save all of them. Try again.")}return}
+  if(act==="appr-confirm-cancel"){S.confirmAppr=null;renderRegister();return}
+  if(["approve-dd","bulk-dd","bulk-approve","bulk-draft","all-dd","all-approve","all-draft","appr-confirm-go","all-estimate","bulk-estimate"].includes(act)){
+    const kind=/estimate/.test(act)?"estimate":/draft/.test(act)?"draft":/dd$/.test(act)&&act!=="approve-dd"?"design":"approve";
+    let list;
+    if(act==="approve-dd"){const it=S.items.find(x=>x._doc===b.dataset.id);list=it?[it]:[]}
+    else if(act==="appr-confirm-go")list=S.items.filter(i=>(S.confirmAppr||[]).includes(i.id));
+    else if(/^all-/.test(act))list=S.items.filter(i=>/^in$/i.test(i.include));
+    else list=S.items.filter(i=>S.regSel.has(i._doc)&&!(document.getElementById("reg-"+i._doc)||{}).hidden);
+    list=list.filter(i=>!itemBusy(i)).filter(i=>kind==="estimate"?needsEstimate(i):kind==="draft"?needsDraft(i):kind==="design"?ddState(i)==="none":ddState(i)==="draft").sort(sortItems);
+    if(!list.length){toast(kind==="estimate"?"None of those entries need a time estimate.":kind==="draft"?"None of those entries need Register text drafted.":kind==="design"?"None of those entries need a design document.":"None of those entries have a draft design document.");return}
+    const ids=list.map(i=>i.id);
+    if(kind==="approve"&&act!=="appr-confirm-go"&&ids.length>1){S.confirmAppr=ids;renderRegister();requestAnimationFrame(()=>{const el=$("appr-confirm");if(el)el.scrollIntoView({behavior:"smooth",block:"center"})});return}
+    const what=kind==="estimate"?"Estimate the time given back by ":kind==="draft"?"Draft Register text for ":kind==="design"?"Create design documents for ":"Approve the design documents for ";
+    const msg=what+ids.join(", ")+" on my Inventions Tracker.";
+    if(!canRun()){toast("To do this, start a chat in Claude and send: "+msg);return}
+    b.disabled=true;
+    try{await fireTask(kind,what+ids.join(", "),[kind==="estimate"?"MODE: ESTIMATE TIME":kind==="draft"?"MODE: DRAFT REGISTER":kind==="design"?"MODE: DESIGN DOC":"MODE: APPROVE DESIGN DOC","ITEMS: "+ids.join(", ")],{items:ids});S.regSel.clear();S.confirmAppr=null;renderRegister();
+      toast(kind==="estimate"?"Claude is estimating the time given back by "+ids.length+" entr"+(ids.length===1?"y":"ies")+". The estimates appear under Suggested updates on the Approval List.":kind==="draft"?"Claude is drafting text for "+ids.length+" entr"+(ids.length===1?"y":"ies")+". The drafts appear under Suggested updates on the Approval List.":"Claude is working on "+ids.length+" design document"+(ids.length===1?"":"s")+". You get a notification when it is done.")}
+    catch(err){b.disabled=false;toast(err&&err.code==="needs_reauth"?"Reconnect Claude Code Remote under Settings, Connectors, then try again.":"That did not start. Try again in a minute.")}return}
+  if(act==="make-dd"){const it=S.items.find(x=>x._doc===b.dataset.id);if(!it)return;
+    if(!canRun()){toast("To create it, start a chat in Claude and send: Create a design document for "+it.id+" on my Inventions Tracker.");return}
+    b.disabled=true;b.textContent="Creating design document...";
+    try{await fireTask("design","Create a design document for "+it.id,["MODE: DESIGN DOC","ITEMS: "+it.id],{items:[it.id]});toast("Claude is writing the design document for "+it.id+". You get a notification when it is done.")}
+    catch(err){b.disabled=false;b.textContent="Create design document";toast(err&&err.code==="needs_reauth"?"Reconnect Claude Code Remote under Settings, Connectors, then try again.":"That did not start. Try again in a minute.")}return}
+  if(act==="goto-exhibit"){showTab("exhibit");try{history.replaceState(null,"","#exhibit")}catch(_){location.hash="exhibit"}return}
+  if(act==="goto-settings"){e.preventDefault();showTab("settings");return}
+  if(act==="look-now"){if(!canRun()){toast("To look now, start a chat in Claude and send: Scan for new items and updates for my Inventions Tracker.");return}b.disabled=true;try{await fireTask("look","Scan for new items and updates",["MODE: LOOK NOW"]);toast("Claude is looking for new items now. You get a notification when it is done.")}catch(err){b.disabled=false;toast(err&&err.code==="needs_reauth"?"Reconnect Claude Code Remote under Settings, Connectors, then try again.":"That did not start. Try again in a minute.")}return}
+  if(act==="sched-save"){const freq=$("sched-freq").value,day=+$("sched-day").value,sc=freq==="weekly"?{freq,day}:{freq},dd=!!($("sched-dd")&&$("sched-dd").checked);b.disabled=true;
+    try{await S.db.doc("settings/main").update({schedule:sc,autoDesignDocs:dd});if(canRun()){await fireTask("schedule","Change how often Claude scans",["MODE: SET SCHEDULE"]);toast("Saved. Claude will scan "+schedText(sc)+".")}else toast("Saved. Send the message below in a Claude chat to apply it.")}
+    catch(err){b.disabled=false;setMsg("sched",err&&err.code==="needs_reauth"?"Reconnect Claude Code Remote under Settings, Connectors, then try again.":"That did not work. Try again in a minute.",true)}return}
+  if(act==="src-copy"){const inp=b.parentNode.querySelector("input");try{await navigator.clipboard.writeText(inp.value);b.textContent="Copied"}catch(err){inp.focus();inp.select();b.textContent="Press Ctrl+C or Cmd+C"}return}
+  if(act==="src-on"||act==="src-off"||act==="src-look"){
+    const k=b.dataset.src,nm=srcLong(k),cr=canRun();b.disabled=true;
+    try{
+      if(act!=="src-look"){const on=srcOn().filter(x=>x!==k);if(act==="src-on")on.push(k);await S.db.doc("settings/main").update({sources:on,unreachable:arr(S.main.unreachable).filter(x=>x!==k)})}
+      if(act==="src-off"){toast(nm+" turned off. Everything already found stays on your list.");return}
+      if(cr){await lookAt(k);toast(act==="src-on"?nm+" turned on. Claude is looking there now.":"Claude is looking in "+nm+" now.")}
+      else toast(nm+" turned on. Claude looks there on its next monthly look.");
+    }catch(err){b.disabled=false;setMsg("src-"+k,err&&err.code==="needs_reauth"?"Reconnect Claude Code Remote under Settings, Connectors, then try again.":"That did not work. Try again in a minute.",true)}
+    return}
+  if(act==="add-row"){startEdit({isNew:true,type:b.dataset.type});renderApproval();return}
+  if(act==="add-typed"){const t=$("add-type").value;startEdit({isNew:true,type:t});renderApproval();requestAnimationFrame(()=>{const f=document.querySelector('#view-approval tr.edrow input[data-f="name"]');if(f){f.closest("tr").scrollIntoView({behavior:"smooth",block:"center"});f.focus({preventScroll:true})}});return}
+  if(act==="edit-row"){startEdit({doc:b.dataset.id});renderApproval();return}
+  if(act==="pat-toggle"){const box=b.closest("td").querySelector("[data-patbox]");if(box)box.hidden=!b.checked;return}
+  if(act==="add-link"){S.editFiles.push({kind:"link",name:"",url:"",addedAt:nowIso()});refreshFiles();return}
+  if(act==="rm-file"){S.editFiles.splice(+b.dataset.fi,1);refreshFiles();return}
+  if(act==="goto-patents"){showTab("approval");requestAnimationFrame(()=>{const el=$("patents");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})});return}
+  if(act==="merge"||act==="not-same"){
+    const it=S.items.find(i=>i._doc===b.dataset.id);if(!it||!hasMatch(it))return;const pm=it.possibleMatch;
+    if(act==="not-same"){try{await S.db.doc("items/"+it._doc).update({possibleMatch:null,notSameAs:arr(it.notSameAs).concat([pm.id]),updatedAt:nowIso()});toast(it.id+" kept as a separate item. Saved.")}catch(err){toast("Could not save. Try again.")}return}
+    const tg=S.items.find(x=>x.id===pm.id);if(!tg){toast("Could not find "+pm.id+".");return}
+    b.disabled=true;
+    try{
+      const lc=s=>String(s||"").trim().toLowerCase();
+      const aka=[];arr(tg.aka).concat(arr(it.aka),lc(it.name)!==lc(tg.name)?[it.name]:[]).forEach(a=>{if(a&&!aka.some(x=>lc(x)===lc(a))&&lc(a)!==lc(tg.name))aka.push(a)});
+      const files=arr(tg.files).slice();arr(it.files).forEach(f=>{if(!files.some(g=>(f.sha256&&g.sha256===f.sha256)||(f.assetId&&g.assetId===f.assetId)||(f.url&&g.url===f.url)))files.push(f)});
+      const docsL=arr(tg.designDocs).slice();arr(it.designDocs).forEach(d=>{if(!docsL.some(x=>x.url===d.url))docsL.push(d)});
+      const found=foundList(tg);foundList(it).forEach(f=>{if(!found.some(g=>(f.url&&g.url===f.url)||(!f.url&&!g.url&&g.where===f.where&&(g.label||"")===(f.label||""))))found.push(f)});
+      const u={aka,files,designDocs:docsL,found,updatedAt:nowIso(),notes:((tg.notes?tg.notes+"\n":"")+"Merged from "+it.id+" "+(it.name||"")+(it.what?": "+it.what:"")).trim()};
+      if(!patOn(tg)&&patOn(it))u.patent=it.patent;
+      const dv=d=>{if(isConfirm(d))return NaN;const s=String(d.text).replace(/on or before/i,"").replace(/\(.*?\)/g,"").trim();const x=Date.parse(s);return isNaN(x)?Date.parse("1 "+s):x};
+      const earlier=(a,c)=>isConfirm(a)&&!isConfirm(c)?true:(!isNaN(dv(c))&&!isNaN(dv(a))&&dv(c)<dv(a));
+      if(earlier(tg.conceived,it.conceived))u.conceived=it.conceived;
+      if(tg.type!=="D"&&earlier(tg.built,it.built))u.built=it.built;
+      await S.db.doc("items/"+tg._doc).update(u);
+      await S.db.doc("items/"+it._doc).delete();
+      await S.db.doc("settings/main").update({retiredIds:arr(S.main.retiredIds).concat([it.id])});
+      await addRevision("Merged "+it.id+" "+(it.name||"")+" into "+tg.id+" "+(tg.name||""));
+      toast(it.id+" merged into "+tg.id+". Saved.");
+    }catch(err){b.disabled=false;toast("Could not merge. Try again.")}
+    return}
+  if(act==="goto-row"){goTo("row-"+b.dataset.id);return}
+  if(act==="goto-needs"){showBack(false);goTo("needs");return}
+  if(act==="edit-goto"){startEdit({doc:b.dataset.id});renderApproval();const id=b.dataset.id;showTab("approval");requestAnimationFrame(()=>{const f=document.querySelector('#view-approval tr.edrow input[data-f="conceived.text"]');const r=f&&f.closest("tr");if(r)r.scrollIntoView({behavior:"smooth",block:"center"});if(f)f.focus({preventScroll:true})});return}
+  if(act==="cancel-row"){const it=S.edit&&S.edit.doc&&S.items.find(i=>i._doc===S.edit.doc);await dropUploads(it?it.files:[]);S.edit=null;S.editFiles=[];renderApproval();return}
+  if(act==="save-row"){
+    const tr=b.closest("tr"),o=collectRow(tr),isNew=b.dataset.new==="1",type=b.dataset.type;
+    if(!o.name){setMsg("row","Give the item a name.",true);return}
+    o.aka=String(o.aka||"").split(",").map(x=>x.trim()).filter(Boolean);
+    if(o.patent&&o.patent.on){const miss=patMissing(o.patent);if(miss.length){setMsg("row","The patent section still needs: "+miss.join(", ")+".",true);return}}
+    o.found=parseFound(o.foundText);delete o.foundText;
+    if(isNew&&!o.found.length)o.found=[{where:"manual",label:"Added by you, "+dmy()}];
+    o.files=S.editFiles.filter(f=>f.kind==="upload"||f.url||f.sha256||f.name).map(f=>{const c=Object.assign({},f);delete c.note;return c});
+    b.disabled=true;
+    try{
+      if(isNew){
+        const id=(o.id||nextId(type)).toUpperCase(),doc=docId(id);
+        if(S.items.some(i=>i._doc===doc)){setMsg("row","That ID is already used.",true);b.disabled=false;return}
+        await S.db.doc("items/"+doc).set(Object.assign({id,type,include:"",createdAt:nowIso(),updatedAt:nowIso()},o,{id}));
+        await addRevision("Added "+id+" "+o.name);
+      } else {
+        const it=S.items.find(i=>i._doc===b.dataset.id);
+        await S.db.doc("items/"+it._doc).update(Object.assign(o,{updatedAt:nowIso()}));
+        if(S.assets){const keep=new Set(o.files.map(f=>f.assetId).filter(Boolean));for(const f of arr(it.files))if(f.assetId&&!keep.has(f.assetId)){try{await S.assets.delete(f.assetId)}catch(e){}}}
+      }
+      S.editUploaded=[];S.edit=null;S.editFiles=[];renderApproval();
+    }catch(err){b.disabled=false;setMsg("row","Could not save. Try again.",true)}
+    return}
+  if(act==="del-row"){
+    const it=S.items.find(i=>i._doc===b.dataset.id);if(!it)return;
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Click again to remove "+it.id;return}
+    try{await S.db.doc("items/"+it._doc).delete();if(S.assets)for(const f of arr(it.files))if(f.assetId){try{await S.assets.delete(f.assetId)}catch(e){}}await S.db.doc("settings/main").update({retiredIds:arr(S.main.retiredIds).concat([it.id])});await addRevision("Removed "+it.id+" "+it.name);S.edit=null;renderApproval()}catch(err){setMsg("row","Could not remove. Try again.",true)}
+    return}
+  if(act==="edit-counsel"){S.edit=S.edit&&S.edit.counsel?null:{counsel:true};renderApproval();return}
+  if(act==="save-counsel"){
+    const lines=$("counsel-text").value.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(":");return i>0&&i<60?{label:x.slice(0,i).trim(),question:x.slice(i+1).trim()}:{label:"",question:x}});
+    try{await S.db.doc("settings/lists").set(Object.assign({},S.lists,{counsel:lines}));S.edit=null;renderApproval()}catch(err){setMsg("counsel","Could not save.",true)}
+    return}
+  if(act==="reg-edit"){S.regEdit=b.dataset.id;renderRegister();return}
+  if(act==="reg-cancel"){S.propEdit=null;delete S.regDraft[S.regEdit];S.regEdit=null;renderRegister();return}
+  if(act==="reg-save"){
+    const box=$("reg-"+b.dataset.id),o={};box.querySelectorAll("[data-r]").forEach(f=>o[f.dataset.r]=f.value.trim());
+    const it0=S.items.find(x=>x._doc===b.dataset.id)||{};o.designDocs=o.designDocsText.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split("|"),url=(p[1]||"").trim(),old=arr(it0.designDocs).find(d=>d.url===url);return Object.assign({},old||{},{label:(p[0]||"").trim(),url})});delete o.designDocsText;
+    {const tv={};box.querySelectorAll("[data-t]").forEach(f=>tv[f.dataset.t]=f.value.trim());const prevT=((S.regDraft[b.dataset.id]||{}).timeSaved)||it0.timeSaved||{};
+      if(tv.role||tv.perWeek||tv.minBefore){const ts=Object.assign({},prevT,{role:tv.role,perWeek:+tv.perWeek||0,minBefore:+tv.minBefore||0,minAfter:+tv.minAfter||0,wage:+tv.wage||0});if(!ts.wage)ts.wageSource=null;const c=tsCalc(ts);ts.hoursPerWeek=c?c.hrs:0;ts.pct=c?c.pct:0;ts.basis="estimate";o.timeSaved=ts}
+      else if(prevT&&prevT.role)o.timeSaved=null}
+    const fromProp=S.propEdit===b.dataset.id&&hasProp(it0);if(fromProp){o.proposed=null;o.updateHistory=arr(it0.updateHistory).concat([{at:nowIso(),changes:arr(it0.proposed.changes),outcome:"edited and approved"}])}
+    try{await S.db.doc("items/"+b.dataset.id).update(Object.assign(o,{updatedAt:nowIso()}));if(fromProp){await addRevision("Updated "+it0.id+" "+(it0.name||"")+": "+arr(it0.proposed.changes).join("; "));S.propEdit=null;toast(it0.id+" updated. Saved.")}delete S.regDraft[b.dataset.id];S.regEdit=null;renderRegister()}catch(err){setMsg("reg","Could not save. Try again.",true)}
+    return}
+  if(act==="reg-draft"){
+    const it=S.items.find(i=>i._doc===b.dataset.id);if(!it||!S.sample)return;
+    b.disabled=true;b.textContent="Drafting...";
+    try{
+      const prompt="Draft an inventions Register entry for one item. Use only the facts given here; where something is unknown, say what is unknown. Plain, connected sentences, no em dashes, no buzzwords. Name no people and no companies or clients.\n\nItem (JSON):\n"+JSON.stringify({id:it.id,type:TYPE_NAME[it.type],name:it.name,what:it.what,notes:it.notes,existing:Object.fromEntries(DRAFT_KEYS.filter(k=>it[k]).map(k=>[k,it[k]])),conceived:it.conceived&&it.conceived.text,built:it.built&&it.built.text})+
+        '\n\nAlso estimate the time it gives back to a typical person in the role that would use it, in a normal working week, conservatively: the role, how many times a week they do the task, and the whole minutes it takes each time before and with it.\n\nReply with only one JSON object: {"problem": string, "value": string, "how": string, "apart": string, "exhibitDesc": string (one or two general sentences, nothing confidential), "timeSaved": {"role": string, "perWeek": number, "minBefore": number, "minAfter": number}}';
+      const r=await S.sample.json(prompt,{cache:false});
+      S.regDraft[it._doc]={};DRAFT_KEYS.forEach(k=>S.regDraft[it._doc][k]=String(it[k]||"").trim()?String(it[k]):String(r[k]||""));if(!tsCalc(it.timeSaved)&&r.timeSaved&&typeof r.timeSaved==="object")S.regDraft[it._doc].timeSaved={role:String(r.timeSaved.role||""),perWeek:+r.timeSaved.perWeek||0,minBefore:+r.timeSaved.minBefore||0,minAfter:+r.timeSaved.minAfter||0};
+      Object.keys(S.regDraft[it._doc]).forEach(k=>S.regDraft[it._doc][k]=S.regDraft[it._doc][k].replace(/\s*—\s*/g,", "));
+      S.regEdit=it._doc;renderRegister();setMsg("reg","Draft ready. Review it, then Save.");
+    }catch(err){b.disabled=false;b.textContent="Draft with Claude";}
+    return}
+  if(act==="exh-edit"){S.exhEdit=!S.exhEdit;renderExhibit();return}
+  if(act==="exh-save"){
+    try{
+      await S.db.doc("settings/main").update({company:$("ex-company").value.trim(),startDate:$("ex-start").value.trim()});
+      const tasks=[];document.querySelectorAll("[data-exd]").forEach(t=>{const it=S.items.find(i=>i._doc===t.dataset.exd);if(it&&(it.exhibitDesc||"")!==t.value.trim())tasks.push(S.db.doc("items/"+it._doc).update({exhibitDesc:t.value.trim(),updatedAt:nowIso()}))});
+      await Promise.all(tasks);S.exhEdit=false;renderExhibit();
+    }catch(err){setMsg("exh2","Could not save. Try again.",true)}
+    return}
+  if(act==="dl-word"){dlWord();return}
+  if(act==="dl-pdf"){dlPdf();return}
+});
+
+/* ---------- downloads ---------- */
+function loadScript(src,test){return new Promise((res,rej)=>{if(test())return res();const s=document.createElement("script");s.src=src;s.onload=()=>test()?res():rej(new Error("load"));s.onerror=()=>rej(new Error("load"));document.head.appendChild(s)})}
+const fileBase=()=>(S.main.name?S.main.name+" - ":"")+"Prior Inventions Exhibit";
+async function save(name,blob){if(!S.dl){setMsg("exh","Download is not available in this view.",true);return}try{await S.dl.save({filename:name,data:blob});setMsg("exh","Downloaded.")}catch(e){setMsg("exh",e&&e.code==="declined"?"Download cancelled.":"Download is not available in this view.",true)}}
+async function dlWord(){
+  setMsg("exh","Preparing the Word file...");
+  try{await loadScript("https://cdn.jsdelivr.net/npm/docx@9.16.0/dist/index.iife.js",()=>!!window.docx)}catch(e){setMsg("exh","Could not load the Word tool. Try again.",true);return}
+  const D=window.docx,m=S.main,W=9360,cellM={top:60,bottom:60,left:100,right:100};
+  const P=(t,o)=>new D.Paragraph(Object.assign({children:[new D.TextRun(Object.assign({text:String(t||"")},o&&o.run))],spacing:{after:120}},o&&o.p));
+  const cell=(t,w,o)=>new D.TableCell({width:{size:w,type:D.WidthType.DXA},margins:cellM,shading:o&&o.fill?{type:D.ShadingType.CLEAR,fill:o.fill,color:"auto"}:undefined,children:[new D.Paragraph({children:[new D.TextRun({text:String(t||""),bold:!!(o&&o.bold),size:20})]})]});
+  const kids=[new D.Paragraph({heading:D.HeadingLevel.HEADING_1,children:[new D.TextRun("Exhibit: List of Prior Inventions")]})];
+  kids.push(new D.Table({width:{size:W,type:D.WidthType.DXA},columnWidths:[2800,6560],rows:[["Name",m.name||""],["Company",m.company||""],["Employment start date",m.startDate||""],["Date of this list",todayLong()]].map(r=>new D.TableRow({children:[cell(r[0],2800,{bold:true,fill:"E2EEF3"}),cell(r[1],6560)]}))}));
+  kids.push(P(""),P(exhibitPara()));
+  const its=exhibitItems(),cw=[1300,2300,1500,4260];
+  ["M","S","D","P"].forEach(t=>{const list=its.filter(i=>i.type===t);if(!list.length)return;
+    kids.push(new D.Paragraph({heading:D.HeadingLevel.HEADING_2,children:[new D.TextRun(EXH_HEAD[t])]}));
+    const rows=[new D.TableRow({tableHeader:true,cantSplit:true,children:["ID","Title","Date","Description"].map((h,k)=>cell(h,cw[k],{bold:true,fill:"E2EEF3"}))})];
+    list.forEach(i=>{const f=i.parent?"F1F3F4":undefined;rows.push(new D.TableRow({cantSplit:true,children:[cell((i.parent?"↳ ":"")+i.id,cw[0],{bold:true,fill:f}),cell(i.name,cw[1],{bold:true,fill:f}),cell(monthYear(i.conceived,i.exhibitDate),cw[2],{fill:f}),cell(i.exhibitDesc||"",cw[3],{fill:f})]}))});
+    kids.push(new D.Table({width:{size:W,type:D.WidthType.DXA},columnWidths:cw,rows}));});
+  const pats=its.filter(patOn);
+  if(pats.length){const pw=[1200,2160,1500,2300,1100,1100];kids.push(new D.Paragraph({heading:D.HeadingLevel.HEADING_2,children:[new D.TextRun("Patents and patent applications")]}));
+    kids.push(new D.Table({width:{size:W,type:D.WidthType.DXA},columnWidths:pw,rows:[new D.TableRow({tableHeader:true,cantSplit:true,children:["ID","Title","Status","Number","Filed","Issued"].map((h,k)=>cell(h,pw[k],{bold:true,fill:"E2EEF3"}))})].concat(pats.map(i=>{const p=i.patent||{};return new D.TableRow({cantSplit:true,children:[cell(i.id,pw[0],{bold:true}),cell(i.name,pw[1],{bold:true}),cell(p.status,pw[2]),cell(patNumber(p)+(p.office?" ("+p.office+")":""),pw[3]),cell(p.filed,pw[4]),cell(p.issued,pw[5])]})}))}))}
+  ["Typed name","Signature","Date"].forEach(l=>kids.push(new D.Paragraph({spacing:{before:480},border:{bottom:{style:D.BorderStyle.SINGLE,size:6,color:"18232B",space:1}},children:[new D.TextRun({text:l,size:18,color:"5B6A74"})]})));
+  const doc=new D.Document({creator:m.name||"",title:"Exhibit: List of Prior Inventions",styles:{default:{document:{run:{font:"Arial",size:22}}},paragraphStyles:[{id:"Heading1",name:"Heading 1",basedOn:"Normal",next:"Normal",quickFormat:true,run:{font:"Arial",size:32,bold:true},paragraph:{spacing:{before:120,after:200},keepNext:true}},{id:"Heading2",name:"Heading 2",basedOn:"Normal",next:"Normal",quickFormat:true,run:{font:"Arial",size:26,bold:true},paragraph:{spacing:{before:240,after:120},keepNext:true}}]},sections:[{properties:{page:{size:{width:12240,height:15840},margin:{top:1440,bottom:1440,left:1440,right:1440}}},children:kids}]});
+  await save(fileBase()+".docx",await D.Packer.toBlob(doc));
+}
+async function dlPdf(){
+  setMsg("exh","Preparing the PDF...");
+  try{await loadScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",()=>!!(window.jspdf&&window.jspdf.jsPDF));await loadScript("https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js",()=>{try{return typeof new window.jspdf.jsPDF().autoTable==="function"}catch(e){return false}})}catch(e){setMsg("exh","Could not load the PDF tool. Try again.",true);return}
+  const m=S.main,doc=new window.jspdf.jsPDF({unit:"pt",format:"letter"}),L=54,Wd=504;let y=60;
+  const clean=s=>String(s||"").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-");
+  doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("Exhibit: List of Prior Inventions",L,y);y+=14;
+  const hs={fillColor:[226,238,243],textColor:[24,35,43],fontStyle:"bold"},base={font:"helvetica",fontSize:9.5,cellPadding:5,lineColor:[217,224,228],lineWidth:0.5,textColor:[24,35,43],valign:"top"};
+  doc.autoTable({startY:y,margin:{left:L,right:L},tableWidth:340,theme:"grid",styles:base,columnStyles:{0:Object.assign({cellWidth:130},hs)},body:[["Name",m.name||""],["Company",m.company||""],["Employment start date",m.startDate||""],["Date of this list",todayLong()]].map(r=>r.map(clean))});
+  y=doc.lastAutoTable.finalY+16;doc.setFont("helvetica","normal");doc.setFontSize(10);const lines=doc.splitTextToSize(clean(exhibitPara()),Wd);doc.text(lines,L,y);y+=lines.length*13+8;
+  const its=exhibitItems();
+  ["M","S","D","P"].forEach(t=>{const list=its.filter(i=>i.type===t);if(!list.length)return;
+    if(y>700){doc.addPage();y=60}
+    doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text(EXH_HEAD[t],L,y+6);
+    doc.autoTable({startY:y+14,margin:{left:L,right:L},theme:"grid",styles:base,headStyles:hs,columnStyles:{0:{cellWidth:70,fontStyle:"bold"},1:{cellWidth:120,fontStyle:"bold"},2:{cellWidth:80}},head:[["ID","Title","Date","Description"]],
+      body:list.map(i=>[(i.parent?"  > ":"")+i.id,i.name,monthYear(i.conceived,i.exhibitDate),i.exhibitDesc||""].map(clean)),
+      didParseCell:d=>{if(d.section==="body"&&list[d.row.index]&&list[d.row.index].parent)d.cell.styles.fillColor=[241,243,244]}});
+    y=doc.lastAutoTable.finalY+20;});
+  const pats=its.filter(patOn);
+  if(pats.length){if(y>700){doc.addPage();y=60}doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("Patents and patent applications",L,y+6);
+    doc.autoTable({startY:y+14,margin:{left:L,right:L},theme:"grid",styles:base,headStyles:hs,columnStyles:{0:{cellWidth:60,fontStyle:"bold"},1:{cellWidth:110,fontStyle:"bold"}},head:[["ID","Title","Status","Number","Filed","Issued"]],body:pats.map(i=>{const p=i.patent||{};return [i.id,i.name,p.status||"",patNumber(p)+(p.office?" ("+p.office+")":""),p.filed||"",p.issued||""].map(clean)})});
+    y=doc.lastAutoTable.finalY+20}
+  if(y>640){doc.addPage();y=60}
+  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.setTextColor(91,106,116);
+  ["Typed name","Signature","Date"].forEach(l=>{y+=34;doc.setDrawColor(24,35,43);doc.line(L,y,L+300,y);doc.text(l,L,y+11)});
+  await save(fileBase()+".pdf",doc.output("blob"));
+}
+
+/* ---------- data ---------- */
+function docs(s){return s.docs.map(d=>Object.assign({},d.data(),{_doc:d.id}))}
+const editing=()=>{const a=document.activeElement;return a&&(a.matches("input,textarea")||(a.tagName==="SELECT"&&!a.dataset.act))};
+let pending=false;
+function safeRender(){if(editing()||S.edit||S.regEdit||S.exhEdit){pending=true;renderUpdate();renderDashboard();renderSources();return}renderAll()}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(pending&&!editing()&&!S.edit&&!S.regEdit&&!S.exhEdit){pending=false;renderAll()}},120));
+showTab(location.hash.replace("#",""));
+renderAll();
+(async()=>{
+  const [d,u,s,dw,m,as]=await Promise.all([claude.use("db"),claude.use("user"),claude.use("sample"),claude.use("downloads"),claude.use("mcp"),claude.use("assets")]);
+  S.sample=s;S.dl=dw;S.mcp=m;S.assets=as;
+  if(u){try{if(await u.can("data.write")===false)S.canWrite=false}catch(_){}}
+  if(!d){S.db=false;S.loaded=false;renderAll();return}
+  S.db=d;
+  const t=setTimeout(()=>{if(!S.loaded){$("view-dashboard").innerHTML='<div class="panel"><p class="empty">Still loading. If nothing appears, reload the page.</p></div>'}},10000);
+  let got=0;const ready=()=>{if(++got>=2){S.loaded=true;clearTimeout(t)}safeRender()};
+  const fail=()=>{};
+  d.collection("items").onSnapshot(sn=>{S.items=docs(sn);ready()},fail);
+  d.collection("settings").onSnapshot(sn=>{const all={};docs(sn).forEach(x=>all[x._doc]=x);S.main=all.main||{};renderDesk();S.lists=all.lists||{};S.tasks=all.tasks||{};S.upd=all.update||{};ready()},fail);
+  d.collection("revisions").onSnapshot(sn=>{S.revs=docs(sn).sort((a,b)=>(a.order||0)-(b.order||0));safeRender()},fail);
+  d.collection("activity").onSnapshot(sn=>{S.acts=docs(sn);safeRender()},fail);
+})();
+})();
+</script>
+</body></html>
